@@ -1,0 +1,552 @@
+{
+  "repository": "https://github.com/openai/plugins",
+  "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+  "path": "plugins/figma",
+  "upstreamVersion": "2.0.20",
+  "adaptations": [
+    "Namespace skill names and links for wework-figma.",
+    "Require plugin-scoped native remote MCP OAuth in every skill.",
+    "Use a task-workspace state ledger on all platforms.",
+    "Remove the token-in-argv publishing example.",
+    "Exclude upstream app binding, stale lock and example agents, commands, hooks and UI.",
+    "Replace client-specific ToolSearch instructions with runtime tool discovery.",
+    "Keep optional Code Connect CLI authentication separate from MCP authorization.",
+    "Normalize trailing whitespace in vendored text files."
+  ],
+  "files": [
+    {
+      "source": "skills/figma-code-connect/SKILL.md",
+      "path": "skills/wework-figma-code-connect/SKILL.md",
+      "upstreamSha256": "87af3996edb167d6aa3c044cb1bbb6a0d8e2d631c731bb896b1e1e8669640415",
+      "sha256": "501ba7ef7dd78a48f0000278a222c8e603542af685f640c4b3368f139c5dfe11"
+    },
+    {
+      "source": "skills/figma-code-connect/references/advanced-patterns.md",
+      "path": "skills/wework-figma-code-connect/references/advanced-patterns.md",
+      "upstreamSha256": "ac2cb232aca4e43b75169f47f5550d6e7e48a8df0eb55aa1adbfb1a2ab0aa1b4",
+      "sha256": "ac2cb232aca4e43b75169f47f5550d6e7e48a8df0eb55aa1adbfb1a2ab0aa1b4"
+    },
+    {
+      "source": "skills/figma-code-connect/references/api.md",
+      "path": "skills/wework-figma-code-connect/references/api.md",
+      "upstreamSha256": "40c1dcae2db387fb93ffbf4eba8ae81362e204bdfa5be7018f743b8ac24d4252",
+      "sha256": "d2acc835295227db1a1ead765ee3f5a355b27300a023657660354d1f8974d75d"
+    },
+    {
+      "source": "skills/figma-create-new-file/SKILL.md",
+      "path": "skills/wework-figma-create-new-file/SKILL.md",
+      "upstreamSha256": "82e0a018692d3d009b5d2c83ecce9203a4ce7dfbdb98b7b13a4f7e5b11832bc2",
+      "sha256": "a0bbc423c3965c0982682c82d74b764e8a3e8e4cffbc1ba77bb8e026c99a5fb2"
+    },
+    {
+      "source": "skills/figma-design-to-code/SKILL.md",
+      "path": "skills/wework-figma-design-to-code/SKILL.md",
+      "upstreamSha256": "936bbe68b4731d4a8748db15f85247efde232c8ae0902857c2c79a9ed40649ea",
+      "sha256": "3a6ab095c17f476a33acdd0ac0455fec70ec95404c9fe085087c7dc69f75d603"
+    },
+    {
+      "source": "skills/figma-generate-design/SKILL.md",
+      "path": "skills/wework-figma-generate-design/SKILL.md",
+      "upstreamSha256": "4585464c09bed50215151e468ab8476848adcf56da017811ddcbfff199ee0b56",
+      "sha256": "aa8040920a3179ae4cf07438b1c17a5e50629233c065e7388c9de14b0d60c36a"
+    },
+    {
+      "source": "skills/figma-generate-design/references/componentization.md",
+      "path": "skills/wework-figma-generate-design/references/componentization.md",
+      "upstreamSha256": "20cb544a638c12723f653eda19de274cc713292a51c311e76cb9010271f666d7",
+      "sha256": "20cb544a638c12723f653eda19de274cc713292a51c311e76cb9010271f666d7"
+    },
+    {
+      "source": "skills/figma-generate-design/references/discover-product-font.md",
+      "path": "skills/wework-figma-generate-design/references/discover-product-font.md",
+      "upstreamSha256": "87858089c77f71d478d0233b89498e3589ff14556b0cd503f6a3faf5941f643a",
+      "sha256": "6b3f04935d50d58c38f70ed753efa2853c19707049d033f1342e6faafc788f3f"
+    },
+    {
+      "source": "skills/figma-generate-diagram/SKILL.md",
+      "path": "skills/wework-figma-generate-diagram/SKILL.md",
+      "upstreamSha256": "7297638dbf2130d1b37bfd85df65d290a4dd0b11a11b54abafcf7d07565922b5",
+      "sha256": "88edf958e4abd4d0f9b2e00bf3e494537e395a19860bc5ee02cba119cf920a81"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/architecture.md",
+      "path": "skills/wework-figma-generate-diagram/references/architecture.md",
+      "upstreamSha256": "a7c26be020e5736a6df3c069b01b54f11b647f486d6acce063ed0d133a25a7b5",
+      "sha256": "a7c26be020e5736a6df3c069b01b54f11b647f486d6acce063ed0d133a25a7b5"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/erd.md",
+      "path": "skills/wework-figma-generate-diagram/references/erd.md",
+      "upstreamSha256": "a71270515061f0dfe7b4a934422796706d472feaead68bc010fcbfe2ad42cecf",
+      "sha256": "50ce73161dc5f9c45da5e69944a1e74d23dfb9f3b8e280fde69a3428746c985d"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/flowchart.md",
+      "path": "skills/wework-figma-generate-diagram/references/flowchart.md",
+      "upstreamSha256": "88f2e7f98ffcc98cf8312066ad52195f865670390cbea01522002879d763cdac",
+      "sha256": "88f2e7f98ffcc98cf8312066ad52195f865670390cbea01522002879d763cdac"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/gantt.md",
+      "path": "skills/wework-figma-generate-diagram/references/gantt.md",
+      "upstreamSha256": "2dc379c99eaa1bf72310be28505aab75f587c5f614bdfa43e0427c2cc97f2a0f",
+      "sha256": "13833af99007c80035ecb9b5706cafad539ce7548bb5884cd19774f58f06273d"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/sequence.md",
+      "path": "skills/wework-figma-generate-diagram/references/sequence.md",
+      "upstreamSha256": "23d7d67a4ea4e19dc843ae80aa5920b1f6174cbcfb137f4b18eda401c8df6dd6",
+      "sha256": "6900d08ff3f34dcf6ce0ec2126575eafdebc5e4dc2eedf2004e420c77a50443c"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/state.md",
+      "path": "skills/wework-figma-generate-diagram/references/state.md",
+      "upstreamSha256": "8b66ae6d74eb71df77e69ab55f184253d4311d7cfc0a85bc3dc81b65b1eda31b",
+      "sha256": "a31bd3cf3ead6f5a9bbf64097cf63bb4ffc23f9d30725bfced6f91fe32a0a026"
+    },
+    {
+      "source": "skills/figma-generate-diagram/references/workflow.md",
+      "path": "skills/wework-figma-generate-diagram/references/workflow.md",
+      "upstreamSha256": "f9b9c56ec14e5bc031a8f8561a855236a2563a17b26559031ba309693357dafb",
+      "sha256": "06b577a84711a1106ea6b5cfac3e2d7c6b61ba4472059955152a4e4a52540cb2"
+    },
+    {
+      "source": "skills/figma-generate-library/SKILL.md",
+      "path": "skills/wework-figma-generate-library/SKILL.md",
+      "upstreamSha256": "3c995d483bbf4761392ba0c2e00df2b1b1c632cc05c6e7df57a2e89c311f53b7",
+      "sha256": "e77a516da4b93fe27388c594b923392d28b355b3c1a585c8e2702200b22939c8"
+    },
+    {
+      "source": "skills/figma-generate-library/references/code-connect-setup.md",
+      "path": "skills/wework-figma-generate-library/references/code-connect-setup.md",
+      "upstreamSha256": "6662c3f0d68e9b81bc2e8d766a40fc526a055b4c2acfaab36947a56c38f660fe",
+      "sha256": "4dd3401c1ef9320aefae051c42bfd70c1b1773209ca0915de4e0e053dcefdede"
+    },
+    {
+      "source": "skills/figma-generate-library/references/component-creation.md",
+      "path": "skills/wework-figma-generate-library/references/component-creation.md",
+      "upstreamSha256": "abfeadf4f49a12a6efb7b62b7855e22c42eae041cce8b3fa07090480dfe6ae7d",
+      "sha256": "73b07a43169548b5208146eff1d6c4f253d172e88f788e32437fa7ed9f6bcb85"
+    },
+    {
+      "source": "skills/figma-generate-library/references/discovery-phase.md",
+      "path": "skills/wework-figma-generate-library/references/discovery-phase.md",
+      "upstreamSha256": "c92aa153e44d05bc301ae89f19a8921a5c2347ba8a4ae2f20b3a7b7b673a50d7",
+      "sha256": "771971c3cc380cdbeac3112ceacdc547769e5821a6915ff7ff84e1e75d369416"
+    },
+    {
+      "source": "skills/figma-generate-library/references/documentation-creation.md",
+      "path": "skills/wework-figma-generate-library/references/documentation-creation.md",
+      "upstreamSha256": "16559b87b5922d249611087e3063f0e64c7b593e34d353f63979630f0bb5c932",
+      "sha256": "eeaf033432544f75df482cf10664fe31d14986b5670ab96e2ac809caa338ae5c"
+    },
+    {
+      "source": "skills/figma-generate-library/references/error-recovery.md",
+      "path": "skills/wework-figma-generate-library/references/error-recovery.md",
+      "upstreamSha256": "9a9d9a31c7a22be4c714fc9fed24070ec6ded3172abf3c9f29a4b484e5d43999",
+      "sha256": "7f958d4583ff6686131678da32c98d990c7c50391e4d3a7537c3cee4741ce151"
+    },
+    {
+      "source": "skills/figma-generate-library/references/naming-conventions.md",
+      "path": "skills/wework-figma-generate-library/references/naming-conventions.md",
+      "upstreamSha256": "16810f87eab00ea93644035dca95e2d927b266b9fcbf5460c1712dab30638442",
+      "sha256": "a14d742f6afda1fff4232188dd1268552f4745c11d0414685df3d589fa5e9b47"
+    },
+    {
+      "source": "skills/figma-generate-library/references/token-creation.md",
+      "path": "skills/wework-figma-generate-library/references/token-creation.md",
+      "upstreamSha256": "123f2a95d6dffc6356eba036f188cf9034932e67a0ce7000abbf1d6ddb1bbb84",
+      "sha256": "ca2db29a93703ec0bb82cc613ff03f34208f6adb6c73d1e02b46a4770a90feb3"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/bindVariablesToComponent.js",
+      "path": "skills/wework-figma-generate-library/scripts/bindVariablesToComponent.js",
+      "upstreamSha256": "f6492ad075b38bab0ae9a7a0dfb60c58e23a4258f67261f1b166098df58f115c",
+      "sha256": "f6492ad075b38bab0ae9a7a0dfb60c58e23a4258f67261f1b166098df58f115c"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/cleanupOrphans.js",
+      "path": "skills/wework-figma-generate-library/scripts/cleanupOrphans.js",
+      "upstreamSha256": "525583dc4a560cfd7f725685140210e649dd1c73c7fd076a5ce03fe9e17fddaa",
+      "sha256": "525583dc4a560cfd7f725685140210e649dd1c73c7fd076a5ce03fe9e17fddaa"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/createComponentWithVariants.js",
+      "path": "skills/wework-figma-generate-library/scripts/createComponentWithVariants.js",
+      "upstreamSha256": "3a97251335e4bb5dd833acdd86c1a158d1e4ad2b6780587f1bc453d88aa53d31",
+      "sha256": "3a97251335e4bb5dd833acdd86c1a158d1e4ad2b6780587f1bc453d88aa53d31"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/createDocumentationPage.js",
+      "path": "skills/wework-figma-generate-library/scripts/createDocumentationPage.js",
+      "upstreamSha256": "28cb9b86c2c26ed91b3fdb688d18e07928c7abc073e1b72dd6c0f0995225381d",
+      "sha256": "28cb9b86c2c26ed91b3fdb688d18e07928c7abc073e1b72dd6c0f0995225381d"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/createSemanticTokens.js",
+      "path": "skills/wework-figma-generate-library/scripts/createSemanticTokens.js",
+      "upstreamSha256": "11d1e3c4b28e0408c9e7602719a8ec4675a6c24bd3033614855d90ad70e75ce2",
+      "sha256": "11d1e3c4b28e0408c9e7602719a8ec4675a6c24bd3033614855d90ad70e75ce2"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/createVariableCollection.js",
+      "path": "skills/wework-figma-generate-library/scripts/createVariableCollection.js",
+      "upstreamSha256": "7fed413cd2d09acdb80e9a92e20a9afd581aeba4d4754d605862926df8b146d0",
+      "sha256": "7fed413cd2d09acdb80e9a92e20a9afd581aeba4d4754d605862926df8b146d0"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/inspectFileStructure.js",
+      "path": "skills/wework-figma-generate-library/scripts/inspectFileStructure.js",
+      "upstreamSha256": "d4c73a074cfef2bfe6dc31998b3e9fb4861bfd4e0ae61bcda6165ab05c9f3118",
+      "sha256": "d4c73a074cfef2bfe6dc31998b3e9fb4861bfd4e0ae61bcda6165ab05c9f3118"
+    },
+    {
+      "source": "skills/figma-generate-library/scripts/validateCreation.js",
+      "path": "skills/wework-figma-generate-library/scripts/validateCreation.js",
+      "upstreamSha256": "dae970b4d80c4d0994f14c89ad01c04115604444b916a0b8fc342ed262fdfa97",
+      "sha256": "dae970b4d80c4d0994f14c89ad01c04115604444b916a0b8fc342ed262fdfa97"
+    },
+    {
+      "source": "skills/figma-implement-motion/SKILL.md",
+      "path": "skills/wework-figma-implement-motion/SKILL.md",
+      "upstreamSha256": "2e26e67284d47c6a74aedf9dca7543f4c8817dafc59a11abb156d4f7feedb2c2",
+      "sha256": "58028c58c94ccabc7f7db7ce21b46bb0515e46f76f12f07d90a2c64b31f23fba"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/examples-and-anti-examples.md",
+      "path": "skills/wework-figma-implement-motion/references/examples-and-anti-examples.md",
+      "upstreamSha256": "879c7d77e48573f863b7b52be04c56b1e6c0a9cd5e236274699e86b50ffd3a72",
+      "sha256": "879c7d77e48573f863b7b52be04c56b1e6c0a9cd5e236274699e86b50ffd3a72"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/framework-recommendations.md",
+      "path": "skills/wework-figma-implement-motion/references/framework-recommendations.md",
+      "upstreamSha256": "985fc9a7a390d9c7389b0191a2660ed12da8af3508ae1ba613323cca3fe19c18",
+      "sha256": "985fc9a7a390d9c7389b0191a2660ed12da8af3508ae1ba613323cca3fe19c18"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/gotchas.md",
+      "path": "skills/wework-figma-implement-motion/references/gotchas.md",
+      "upstreamSha256": "f970e4ab6ecb6e99ad27de6a770ddbbe1a799d9effd6b41f1e85bbd821675876",
+      "sha256": "f970e4ab6ecb6e99ad27de6a770ddbbe1a799d9effd6b41f1e85bbd821675876"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/motion-lint-rules.md",
+      "path": "skills/wework-figma-implement-motion/references/motion-lint-rules.md",
+      "upstreamSha256": "017029d2c0872a6316b5b1594adc97062bab3f7efb1ca340f00fa6cd265f6316",
+      "sha256": "017029d2c0872a6316b5b1594adc97062bab3f7efb1ca340f00fa6cd265f6316"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/svg-and-path-motion.md",
+      "path": "skills/wework-figma-implement-motion/references/svg-and-path-motion.md",
+      "upstreamSha256": "a283d0a875e94edc30d8021b6f8b47cd26547c770f53420ac3f56df0966054ad",
+      "sha256": "a283d0a875e94edc30d8021b6f8b47cd26547c770f53420ac3f56df0966054ad"
+    },
+    {
+      "source": "skills/figma-implement-motion/references/unsupported-and-fallbacks.md",
+      "path": "skills/wework-figma-implement-motion/references/unsupported-and-fallbacks.md",
+      "upstreamSha256": "e12c6985e5fd88d37a5cc7cf219fd738a5102debd4e9f0943515900cf8c62000",
+      "sha256": "e12c6985e5fd88d37a5cc7cf219fd738a5102debd4e9f0943515900cf8c62000"
+    },
+    {
+      "source": "skills/figma-swiftui/SKILL.md",
+      "path": "skills/wework-figma-swiftui/SKILL.md",
+      "upstreamSha256": "868c4defe2c0854f5a3e27594d3fa0f20347c86a9b15d103483b7488bfa8affe",
+      "sha256": "fdcd6a576ef7e401ab605a2f801d86593e1a0161323c77ebdd65ff6c8e1e91d8"
+    },
+    {
+      "source": "skills/figma-swiftui/references/code-to-design.md",
+      "path": "skills/wework-figma-swiftui/references/code-to-design.md",
+      "upstreamSha256": "ecbef130da18583465a57236dcf422a8287cf6b242b9fd9392d13acf57c50807",
+      "sha256": "3328f92a2d839237e114b4525b71d6f9f38dedfcd0fd731fe7f194e9ff419416"
+    },
+    {
+      "source": "skills/figma-swiftui/references/design-to-code.md",
+      "path": "skills/wework-figma-swiftui/references/design-to-code.md",
+      "upstreamSha256": "4a1224ad17dd59ca540ed8c020c7fcfb28743407e91724b0eea585726f0847c0",
+      "sha256": "4a1224ad17dd59ca540ed8c020c7fcfb28743407e91724b0eea585726f0847c0"
+    },
+    {
+      "source": "skills/figma-use/SKILL.md",
+      "path": "skills/wework-figma-use/SKILL.md",
+      "upstreamSha256": "7de62bb574c7acf3241643e0aafcea13e48ff06a12ef5203447eda3584e6ff4f",
+      "sha256": "3921b831fb76a510aef607cb01ef8b9bd30c78561393ec7229c35aa26e0342fd"
+    },
+    {
+      "source": "skills/figma-use/references/api-reference.md",
+      "path": "skills/wework-figma-use/references/api-reference.md",
+      "upstreamSha256": "04dcdf745a91963d19b66d6839f26d51ccafa04478e9f1ea8ed0d0b2dc08e97b",
+      "sha256": "04dcdf745a91963d19b66d6839f26d51ccafa04478e9f1ea8ed0d0b2dc08e97b"
+    },
+    {
+      "source": "skills/figma-use/references/common-patterns.md",
+      "path": "skills/wework-figma-use/references/common-patterns.md",
+      "upstreamSha256": "0a7baa19a250964ddb8dd4716f9b70fc894c6e265947684486f3d2b4ff47eb2d",
+      "sha256": "0a7baa19a250964ddb8dd4716f9b70fc894c6e265947684486f3d2b4ff47eb2d"
+    },
+    {
+      "source": "skills/figma-use/references/component-patterns.md",
+      "path": "skills/wework-figma-use/references/component-patterns.md",
+      "upstreamSha256": "e7c826c718e94356ded58c3be99264d114a2ccfc54851624075c4c1a3e1f04fc",
+      "sha256": "e7c826c718e94356ded58c3be99264d114a2ccfc54851624075c4c1a3e1f04fc"
+    },
+    {
+      "source": "skills/figma-use/references/effect-style-patterns.md",
+      "path": "skills/wework-figma-use/references/effect-style-patterns.md",
+      "upstreamSha256": "9f960df3fcec1c0601e57db2f6506dde0ab524baeb462b01fb4f745972ffb2e7",
+      "sha256": "9f960df3fcec1c0601e57db2f6506dde0ab524baeb462b01fb4f745972ffb2e7"
+    },
+    {
+      "source": "skills/figma-use/references/gotchas.md",
+      "path": "skills/wework-figma-use/references/gotchas.md",
+      "upstreamSha256": "82c1044e28647116459b7d7510facb9ff7eef2dc3d64d12e40f7808c2bb484af",
+      "sha256": "5b693d87f5baea8ac65b5fabc0225ef245991faa1a53e99fd098506de7412078"
+    },
+    {
+      "source": "skills/figma-use/references/plugin-api-patterns.md",
+      "path": "skills/wework-figma-use/references/plugin-api-patterns.md",
+      "upstreamSha256": "654026ebf2935958a7464a0d6c4ae4bd42668e1ddb43b4f29b7cb2652070768e",
+      "sha256": "654026ebf2935958a7464a0d6c4ae4bd42668e1ddb43b4f29b7cb2652070768e"
+    },
+    {
+      "source": "skills/figma-use/references/plugin-api-standalone.d.ts",
+      "path": "skills/wework-figma-use/references/plugin-api-standalone.d.ts",
+      "upstreamSha256": "c1daccb23452281f75a02ac7f80e25348c8a80bbfd047a3d42e5cd4458134e0e",
+      "sha256": "b749638a04e89cbe84dfa83dacfe0fd7e5fec542c3e5a84861e8acb52465e081"
+    },
+    {
+      "source": "skills/figma-use/references/plugin-api-standalone.index.md",
+      "path": "skills/wework-figma-use/references/plugin-api-standalone.index.md",
+      "upstreamSha256": "cb01a403ff1acb5d7bb825135be6a3e427b782ccb4d2fe3baaa031790217742e",
+      "sha256": "cb01a403ff1acb5d7bb825135be6a3e427b782ccb4d2fe3baaa031790217742e"
+    },
+    {
+      "source": "skills/figma-use/references/text-style-patterns.md",
+      "path": "skills/wework-figma-use/references/text-style-patterns.md",
+      "upstreamSha256": "0428e4cedfaf1336d544566a38c4ab6064f3ccdba014f21a4a0d450fba13077c",
+      "sha256": "0428e4cedfaf1336d544566a38c4ab6064f3ccdba014f21a4a0d450fba13077c"
+    },
+    {
+      "source": "skills/figma-use/references/validation-and-recovery.md",
+      "path": "skills/wework-figma-use/references/validation-and-recovery.md",
+      "upstreamSha256": "c917194630d37e62a2946c8a041765f7066654a7a50c907f293de7d1dec7399e",
+      "sha256": "c917194630d37e62a2946c8a041765f7066654a7a50c907f293de7d1dec7399e"
+    },
+    {
+      "source": "skills/figma-use/references/variable-patterns.md",
+      "path": "skills/wework-figma-use/references/variable-patterns.md",
+      "upstreamSha256": "3e2a8ca142261b584576367716b963ce79ca55214265b17fe87a86fc5ac50f8a",
+      "sha256": "0cbe4a6ec7834a6a42e505759e4b365a58a3c274f927920129761de5fa7be9be"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-components--creating.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-components--creating.md",
+      "upstreamSha256": "f383ea109e48c335c5855a8c7be15402e0ba72d5313c34cde6cebf550a6443ff",
+      "sha256": "f383ea109e48c335c5855a8c7be15402e0ba72d5313c34cde6cebf550a6443ff"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-components--using.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-components--using.md",
+      "upstreamSha256": "ffaf10a09ca7f773aa5a3f08397fdc18dc35f7c2ee9c1db1d917927056bc39f6",
+      "sha256": "ffaf10a09ca7f773aa5a3f08397fdc18dc35f7c2ee9c1db1d917927056bc39f6"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-components.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-components.md",
+      "upstreamSha256": "a8f996f4cf0c3520d8c11639866dbc740bcad802a4f42453520c32412b53f825",
+      "sha256": "a8f996f4cf0c3520d8c11639866dbc740bcad802a4f42453520c32412b53f825"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-effect-styles.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-effect-styles.md",
+      "upstreamSha256": "d0b9b409fda5e22a9095420c606224a2c9b166abbeda6e8b284a820b6d9d7907",
+      "sha256": "d0b9b409fda5e22a9095420c606224a2c9b166abbeda6e8b284a820b6d9d7907"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-text-styles.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-text-styles.md",
+      "upstreamSha256": "0e3a259a2f2c3280bedac02e40b3a901d08e8c4cde45a90b4ca367da5c3ee40e",
+      "sha256": "0e3a259a2f2c3280bedac02e40b3a901d08e8c4cde45a90b4ca367da5c3ee40e"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-variables--creating.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-variables--creating.md",
+      "upstreamSha256": "3a2f9796aac9d419705ca02b9fab29a46282f0921c4c0a01704cec7e43d8ccf2",
+      "sha256": "3a2f9796aac9d419705ca02b9fab29a46282f0921c4c0a01704cec7e43d8ccf2"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-variables--using.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-variables--using.md",
+      "upstreamSha256": "3a328d9f2a176a4086ee7c3e14ca83ee730f4d44b5c1b2276247481fdab6a5e7",
+      "sha256": "3a328d9f2a176a4086ee7c3e14ca83ee730f4d44b5c1b2276247481fdab6a5e7"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds-variables.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds-variables.md",
+      "upstreamSha256": "0d1d8145ce892ff782500581af3e368cbb6b41ac34e922429de0e05ef182174e",
+      "sha256": "c88446b17420ce0db026dcbc0b39ce3a1acc9ae7a666a8339f6f84906747e808"
+    },
+    {
+      "source": "skills/figma-use/references/working-with-design-systems/wwds.md",
+      "path": "skills/wework-figma-use/references/working-with-design-systems/wwds.md",
+      "upstreamSha256": "e514da78a7eed6a55c95d6b52a600bd38252bb28ad1dde689a7c72f30c99a9f8",
+      "sha256": "e514da78a7eed6a55c95d6b52a600bd38252bb28ad1dde689a7c72f30c99a9f8"
+    },
+    {
+      "source": "skills/figma-use-figjam/SKILL.md",
+      "path": "skills/wework-figma-use-figjam/SKILL.md",
+      "upstreamSha256": "16b15da304f777e6bdc79bf425da73fa1ce0ea41af726cab8ddd6f40180acd74",
+      "sha256": "bb989f13ffb1aabcc621773cdb27d4f19a28bb75454b0a59ae401423452186d5"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/batch-modify.md",
+      "path": "skills/wework-figma-use-figjam/references/batch-modify.md",
+      "upstreamSha256": "35f5067406699a7d91cbcb51c567dfec37f46ccd856dc0a00db6d1bb97386323",
+      "sha256": "2146afd458e4b2f2fec31852845e5bfc79caa9c72e2619f3fba6ffca1d64435d"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-code-block.md",
+      "path": "skills/wework-figma-use-figjam/references/create-code-block.md",
+      "upstreamSha256": "a7e4dbf31d8f0310dc5d1aa56de24ca66de34cb95031c60fbe6cf9d8b7ce878e",
+      "sha256": "83239c298655aa6d824f303f4a00c1240fb3c81d20ed25492c63bfbc63cdce64"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-connector.md",
+      "path": "skills/wework-figma-use-figjam/references/create-connector.md",
+      "upstreamSha256": "5b64b05a50bcdf0831d9f56b64dfa5398e12dbac21cb97137aaf2b875749f87a",
+      "sha256": "8c33c1848942dae5aed9d7233ac1a0efa1d8a9b55b847a30cbde742f360cb5ff"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-label.md",
+      "path": "skills/wework-figma-use-figjam/references/create-label.md",
+      "upstreamSha256": "aa682240fb4713617975d3d7af90419ae09363d75c834aba17fdf798c582ed07",
+      "sha256": "85013d8c5c5783415b7ef4f3825ce363f3f767e6c45f44a289a23db279124a37"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-section.md",
+      "path": "skills/wework-figma-use-figjam/references/create-section.md",
+      "upstreamSha256": "49ce969c599204190e7cb54c93b96447ba74d855b92b7d64a39dc7295540ec74",
+      "sha256": "43dc84b7191eac95ec5d6128784a66ce158894ee90e322bac83895d430c7f49f"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-shape-with-text.md",
+      "path": "skills/wework-figma-use-figjam/references/create-shape-with-text.md",
+      "upstreamSha256": "bd92fd1a406babdceff480a6dbce459bd8397d31c3a56710bd6f3806876b03f8",
+      "sha256": "1905ce4accbecb868d3d416911ee723c13c77116455f7c979d85dde3e68d9787"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-sticky.md",
+      "path": "skills/wework-figma-use-figjam/references/create-sticky.md",
+      "upstreamSha256": "8e3afc40db5aba563a228e3488f76db9840bf3a50d836980e1c722a9e3334f2b",
+      "sha256": "1b51f73b586a801ef7d999d6e504c93c681739d0dfeec5718612feebbcfa3f7a"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-table.md",
+      "path": "skills/wework-figma-use-figjam/references/create-table.md",
+      "upstreamSha256": "71877bd8a987d893f5352d6bc202cd155705193faf4efd49a5ff7f7aea49eb48",
+      "sha256": "03a1c3b1997f12085384097069ab3de036c92da5263923e083060c82e80d2188"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/create-text.md",
+      "path": "skills/wework-figma-use-figjam/references/create-text.md",
+      "upstreamSha256": "2cfdd1329d913b227d2cdc33e20c92276e95b23f3b731e44600ddb30007988ee",
+      "sha256": "cb8da3e3a379ff3bc050de47ec4dfa7bcd196c8a72c42ac4bdf66805199c8818"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/edit-text.md",
+      "path": "skills/wework-figma-use-figjam/references/edit-text.md",
+      "upstreamSha256": "598198a416d7413cfadfbc6e758c0e741adcb3b7d9f234498bce0178649bcb93",
+      "sha256": "9c6bbf8b831896dca7c35bbd0a4b4cea4a0e533dd35bd7639bc953871dd632e6"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/figjam-colors.md",
+      "path": "skills/wework-figma-use-figjam/references/figjam-colors.md",
+      "upstreamSha256": "4610c00dd720309656c484fcf37612b56249cf800fe6d8dcb3f4cc65a112037e",
+      "sha256": "f82d35893b042770303c978afa8f5ad558afc911285e76dcf3cc6fcad3dd3539"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/plan-board-content.md",
+      "path": "skills/wework-figma-use-figjam/references/plan-board-content.md",
+      "upstreamSha256": "1a951719d4a8934da2c0324298c0982b4612dfe788ba1f0237c94d715f139925",
+      "sha256": "0de7bcd00981d3c44025fb585c613695457d84b44022db1d1c07e6bd7c3818b1"
+    },
+    {
+      "source": "skills/figma-use-figjam/references/position-figjam-nodes.md",
+      "path": "skills/wework-figma-use-figjam/references/position-figjam-nodes.md",
+      "upstreamSha256": "5355af8a1bf7711f065c667251b9290959d63a831bef9a096b40f8d276053023",
+      "sha256": "64f5b3e84b00836b0e204ad95f9c10a1c47e1637367ad6e8dfb7b725958e3f2e"
+    },
+    {
+      "source": "skills/figma-use-motion/SKILL.md",
+      "path": "skills/wework-figma-use-motion/SKILL.md",
+      "upstreamSha256": "d74fa8c9435a5260f8a61e3a8fbf11c068f940ae3423e9be2efde8b5e785d78c",
+      "sha256": "5a40981dc9985a86869320077301e82c0d33f4d38ed46a08222eb2b2da646dff"
+    },
+    {
+      "source": "skills/figma-use-motion/references/motion-easing.md",
+      "path": "skills/wework-figma-use-motion/references/motion-easing.md",
+      "upstreamSha256": "bb687254ab222747d385e1604ead72a439a444dec8aa0a51ef8a2189a9f45637",
+      "sha256": "bb687254ab222747d385e1604ead72a439a444dec8aa0a51ef8a2189a9f45637"
+    },
+    {
+      "source": "skills/figma-use-motion/references/motion-patterns.md",
+      "path": "skills/wework-figma-use-motion/references/motion-patterns.md",
+      "upstreamSha256": "429a4be590898acd025dffa18c9ce2b9a2bd1a7c6a065d96cec7f55eb86762f1",
+      "sha256": "36921b7077be4fc3b96a23cf7ce82970e5e74fa647ff2801ef9f9db82c3f3b0f"
+    },
+    {
+      "source": "skills/figma-use-slides/SKILL.md",
+      "path": "skills/wework-figma-use-slides/SKILL.md",
+      "upstreamSha256": "0a69a65e686dcc223581afb409a4d31cf318716e2c65cc9c926839a8737e71a4",
+      "sha256": "24d40ee6e5ce332b8aa3fd3251684004a6da8c059f09cdeba8e68ba516d0b2d0"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-content.md",
+      "path": "skills/wework-figma-use-slides/references/slide-content.md",
+      "upstreamSha256": "a840a18d91cb878633129e6629d022ed797be018bcbdbf6099a00f7ba9a0cf4e",
+      "sha256": "c873d8c3a2b7c7bdbe1246797a3cb073eb6a8f2b109300617de7ae096316f64c"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-design.md",
+      "path": "skills/wework-figma-use-slides/references/slide-design.md",
+      "upstreamSha256": "6d8e56017ef49ee9f66332e6f6093b8fabac8dabd68e81101512e11751820224",
+      "sha256": "aa415fa3158facc3c7680d4bb84518718e98c17d2fa69ea1976127bafe73afcf"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-gotchas.md",
+      "path": "skills/wework-figma-use-slides/references/slide-gotchas.md",
+      "upstreamSha256": "8d28df88e7aee9ab5895835932b54a5a70998d896ff7dc7f3aef1edb7ddd1bdc",
+      "sha256": "7112efc7938c9b35a65c88cf3edc57f863e6a8f6043a9fdc4c81af60bf29af05"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-grid.md",
+      "path": "skills/wework-figma-use-slides/references/slide-grid.md",
+      "upstreamSha256": "982f6c1ce3b3e487817273c5840e0121fd1abf61f42e37a6bf9b06d9fe924d48",
+      "sha256": "982f6c1ce3b3e487817273c5840e0121fd1abf61f42e37a6bf9b06d9fe924d48"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-lifecycle.md",
+      "path": "skills/wework-figma-use-slides/references/slide-lifecycle.md",
+      "upstreamSha256": "880e80bd9a4ed0ff30648ac609cf0337c167706613f438333289fce5164cd1cb",
+      "sha256": "880e80bd9a4ed0ff30648ac609cf0337c167706613f438333289fce5164cd1cb"
+    },
+    {
+      "source": "skills/figma-use-slides/references/slide-properties.md",
+      "path": "skills/wework-figma-use-slides/references/slide-properties.md",
+      "upstreamSha256": "2ffaf7a63c95f3a97ef50e33f8d8af77e66c922f92116022a9963261018654b5",
+      "sha256": "2ffaf7a63c95f3a97ef50e33f8d8af77e66c922f92116022a9963261018654b5"
+    },
+    {
+      "source": "assets/logo-padded.png",
+      "path": "assets/logo.png",
+      "upstreamSha256": "a971e2841f6f8edf8b9c6e0b0c4904658f8f466d4cd0a1fc07d1c6f6db4e110f",
+      "sha256": "a971e2841f6f8edf8b9c6e0b0c4904658f8f466d4cd0a1fc07d1c6f6db4e110f"
+    },
+    {
+      "source": "LICENSE.txt",
+      "path": "LICENSE.txt",
+      "upstreamSha256": "b2e18010fb8a4e1396bfca44ff7fdbd35bd528b4cb09abe9f666e7923cca6408",
+      "sha256": "b2e18010fb8a4e1396bfca44ff7fdbd35bd528b4cb09abe9f666e7923cca6408"
+    }
+  ]
+}

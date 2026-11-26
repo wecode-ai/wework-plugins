@@ -1,0 +1,32 @@
+name: Wework Figma migration
+
+on:
+  pull_request:
+    paths:
+      - 'plugins/wework-figma/**'
+      - 'tests/test_wework_figma.py'
+      - '.agents/plugins/marketplace.json'
+      - '.github/workflows/wework-figma.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/wework-figma/**'
+      - 'tests/test_wework_figma.py'
+      - '.github/workflows/wework-figma.yml'
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check OAuth boundary, provenance, skill routing and local references
+        env:
+          PYTHONUTF8: '1'
+        run: python -m unittest discover -s tests -p "test_wework_figma.py" -v

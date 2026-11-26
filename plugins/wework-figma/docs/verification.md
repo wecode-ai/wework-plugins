@@ -1,0 +1,57 @@
+# 验证记录
+
+## 当前状态
+
+2026-11-26：上游 12 个工作流已迁移，源提交固定为
+`981b02c0c44058b595f3b4180002c3ae3c806d40`。配置使用 Figma 官方远程 MCP 和
+原生 OAuth，已移除上游 App 绑定。尚未确认 Wework 的 Figma MCP Catalog 准入。
+
+## 公开服务探测
+
+本次使用无凭据请求，仅验证公开的网络和 OAuth 发现协议，没有注册客户端、发起用户
+授权或读取私人文件。
+
+- `POST https://mcp.figma.com/mcp` 的 MCP initialize 返回 HTTP 401。
+- `WWW-Authenticate` 指向 Figma 的 OAuth Protected Resource 元数据，scope 为
+  `mcp:connect`。
+- Protected Resource 元数据声明 resource 为 `https://mcp.figma.com/mcp`，授权服务
+  为 `https://api.figma.com`。
+- 授权服务元数据提供 Figma 官方授权、令牌和动态注册端点，支持 PKCE S256、
+  authorization code 和 refresh token。
+
+以上不证明 Wework 获得 Catalog 准入，也不证明运行时授权成功。
+
+## 本地检查
+
+2026-11-26 已通过：
+
+- Wework 官方结构校验器：源码目录与 ZIP 解包目录均通过。
+- `test_wework_figma.py`：4 项通过；在解包目录再次运行同一组检查，4 项通过。
+- 仓库 Windows 兼容性套件：12 项，11 项通过、1 项因本机没有 PowerShell 跳过。
+- Wework 后端实际 `PluginPackageParser.parse_package`：识别 `wework-figma` 0.1.0、
+  12 个 Skill、1 个 `wework_figma` 远程 MCP；OAuth 字段在解析后完整保留。
+- ZIP CRC 完整、隐藏配置文件保留、包内无符号链接；Markdown 本地引用完整。
+
+自动化检查覆盖独立身份、无 App 绑定/静态凭据、显式 OAuth、技能引用完整性和来源
+摘要。它们不模拟用户授权，不替代真实端到端验收。
+
+已在 Wework 开发实例打开“导入插件”并定位本地 ZIP；选包时 Mac 已锁屏，未完成
+导入预览或安装。此观察不能记为安装成功。没有修改宿主代码或现有账号授权。
+
+## 发布前必须完成的真实验收
+
+当前均未验证：
+
+1. Wework 中导入安装，显示 `Figma（Wework）` 及 12 个 Skill、1 个远程 MCP。
+2. 从 Wework 的远程 MCP 官方入口发起授权，确认浏览器为 Figma 官方域名，回到
+   Wework 显示已连接；记录所用 Wework 版本和 Figma 客户端准入状态。
+3. 取消、拒绝授权和 OAuth 失败保持未连接，能够重新发起授权。
+4. 授权后在 Wework 实际调用 `whoami`、读取一个有权限的文件/节点，完成一次设计
+   上下文/截图读取；创建或修改画布需用户指定测试文件并授权，再读回验证。
+5. 私有文件权限不足、文件不存在和限流的错误不会变成重复登录。
+6. 授权过期、刷新及服务端撤销后状态一致，无法继续用失效凭据操作。
+7. 从 Wework 断开后，刷新状态为未连接，业务调用不能沿用旧连接。
+8. 安装上游 Figma 与此包时身份独立；选中此包只使用其 MCP，且无 ChatGPT/OpenAI
+   Connector 业务请求。
+
+在以上验收完成前，不将此包标记为发布就绪或完整迁移验收通过。
