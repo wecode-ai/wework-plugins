@@ -6,12 +6,14 @@ on:
       - 'plugins/wework-figma/**'
       - 'tests/test_wework_figma*.py'
       - '.agents/plugins/marketplace.json'
+      - '.gitattributes'
       - '.github/workflows/wework-figma.yml'
   push:
     branches: [main]
     paths:
       - 'plugins/wework-figma/**'
       - 'tests/test_wework_figma*.py'
+      - '.gitattributes'
       - '.github/workflows/wework-figma.yml'
 
 jobs:

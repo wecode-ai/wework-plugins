@@ -50,11 +50,8 @@ class Store:
         with open(lock_path, "a+b") as handle:
             if os.name == "nt":
                 import msvcrt
-
-                handle.seek(0)
-                if not handle.read(1):
-                    handle.write(b"\0")
-                    handle.flush()
+                # Windows permits locking past EOF. Reading or initializing the
+                # byte before acquiring the lock conflicts with another owner.
             else:
                 import fcntl
 
