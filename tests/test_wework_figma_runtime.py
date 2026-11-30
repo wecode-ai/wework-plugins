@@ -285,7 +285,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("test-code", self.provider.callback_body)
         self.store.disconnect()
         self.assertEqual(oauth.health(self.store, self.http)["status"], "need_login")
-        self.assertNotIn("test-access-token", self.store.path.read_text())
+        self.assertNotIn("test-access-token", self.store.path.read_text(encoding="utf-8"))
 
     def test_invalid_state_does_not_consume_login(self):
         self.login("invalid-state")

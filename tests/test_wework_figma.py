@@ -22,7 +22,7 @@ class FigmaMigrationTests(unittest.TestCase):
                 )
 
     def test_oauth_cannot_fall_back_to_an_app_or_embedded_credentials(self):
-        manifest = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())
+        manifest = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
         self.assertNotIn("apps", manifest)
         (connector,) = manifest["connectors"]
         self.assertEqual(connector["slug"], "wework-figma-account")
@@ -32,7 +32,7 @@ class FigmaMigrationTests(unittest.TestCase):
             self.assertTrue((PLUGIN / connector["localAuth"][action][0]).is_file())
         self.assertFalse((PLUGIN / ".app.json").exists())
         self.assertFalse((PLUGIN / "plugin.lock.json").exists())
-        config = json.loads((PLUGIN / ".mcp.json").read_text())
+        config = json.loads((PLUGIN / ".mcp.json").read_text(encoding="utf-8"))
         self.assertEqual(set(config), {"mcpServers"})
         self.assertEqual(set(config["mcpServers"]), {"wework_figma"})
         server = config["mcpServers"]["wework_figma"]
@@ -52,7 +52,7 @@ class FigmaMigrationTests(unittest.TestCase):
         self.assertEqual(len(skills), 12)
         for path in skills:
             with self.subTest(skill=path.parent.name):
-                text = path.read_text()
+                text = path.read_text(encoding="utf-8")
                 name = re.search(r"^name: (.+)$", text, re.MULTILINE)[1]
                 self.assertEqual(name, path.parent.name)
                 self.assertTrue(name.startswith("wework-figma-"))
@@ -64,7 +64,7 @@ class FigmaMigrationTests(unittest.TestCase):
                 self.assertNotIn("ToolSearch", text)
 
     def test_vendored_dependency_closure_and_license_survive_adaptation(self):
-        source = json.loads((PLUGIN / "upstream-source.json").read_text())
+        source = json.loads((PLUGIN / "upstream-source.json").read_text(encoding="utf-8"))
         listed = set()
         for entry in source["files"]:
             with self.subTest(path=entry["path"]):
@@ -89,11 +89,11 @@ class FigmaMigrationTests(unittest.TestCase):
             {p for p in listed if p.startswith("skills/")},
         )
         self.assertIn("LICENSE.txt", listed)
-        self.assertIn("Figma Developer Terms", (PLUGIN / "LICENSE.txt").read_text())
+        self.assertIn("Figma Developer Terms", (PLUGIN / "LICENSE.txt").read_text(encoding="utf-8"))
 
     def test_migrated_workflows_have_no_missing_or_external_local_dependencies(self):
         for path in PLUGIN.rglob("*.md"):
-            for raw in re.findall(r"\]\(([^\s)]+)", path.read_text()):
+            for raw in re.findall(r"\]\(([^\s)]+)", path.read_text(encoding="utf-8")):
                 target = raw.split("#")[0]
                 if not target or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
                     continue
