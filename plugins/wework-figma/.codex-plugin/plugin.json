@@ -1,7 +1,7 @@
 {
   "name": "wework-figma",
-  "version": "0.1.0",
-  "description": "通过 Figma 官方远程 MCP 和 OAuth 使用设计上下文、Code Connect、画布与设计系统工作流。",
+  "version": "0.2.0",
+  "description": "通过 Wework 原生连接器和插件内 OAuth 直连 Figma 官方 MCP。",
   "author": {
     "name": "Wework"
   },
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Figma（Wework）",
     "shortDescription": "直连 Figma 的设计与代码工作流",
-    "longDescription": "通过标准远程 MCP OAuth 直连 Figma，迁移设计转代码、Code Connect、画布编辑、设计系统、FigJam、Slides、动效和 SwiftUI 工作流。需要 Wework 获得 Figma MCP Catalog 准入；实际工具和额度取决于账号、席位和 Figma 服务。",
+    "longDescription": "提供 Figma 账号的连接、健康检查和退出模块，保留设计转代码、画布编辑、Code Connect、设计系统、FigJam、Slides、动效和 SwiftUI 等 12 个工作流。可授权云端设备使用账号；快照过期后需要源设备刷新。Figma 客户端准入和真实登录、画布操作仍待验收。",
     "developerName": "Wework",
     "category": "Creativity",
     "capabilities": [
@@ -38,5 +38,42 @@
     "defaultPrompt": [
       "使用 Figma（Wework）读取设计并实现界面，或更新 Figma 画布。"
     ]
-  }
+  },
+  "connectors": [
+    {
+      "slug": "wework-figma-account",
+      "authPolicy": "on_use",
+      "localAuth": {
+        "kind": "browser_oauth",
+        "health": [
+          "scripts/local-auth.sh",
+          "health"
+        ],
+        "start": [
+          "scripts/local-auth.sh",
+          "connect"
+        ],
+        "logout": [
+          "scripts/local-auth.sh",
+          "disconnect"
+        ],
+        "statusField": "status",
+        "okValues": [
+          "ok"
+        ],
+        "timeoutSeconds": 660,
+        "logoutOnUninstall": false
+      },
+      "accountAuth": {
+        "protocolVersion": 1,
+        "credentialType": "bearer",
+        "adapter": "scripts/account-auth.py",
+        "localEnvironment": {
+          "WEWORK_FIGMA_STATE_DIR": {
+            "type": "directory"
+          }
+        }
+      }
+    }
+  ]
 }

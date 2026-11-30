@@ -12,10 +12,24 @@ PLUGIN = ROOT / "plugins/wework-figma"
 
 
 class FigmaMigrationTests(unittest.TestCase):
+    def test_vendored_account_sdk_matches_its_inventory(self):
+        root = PLUGIN / "scripts/wegent_plugin_auth"
+        inventory = json.loads((root / "vendor.json").read_text(encoding="utf-8"))
+        for name, digest in inventory["files"].items():
+            with self.subTest(file=name):
+                self.assertEqual(
+                    hashlib.sha256((root / name).read_bytes()).hexdigest(), digest
+                )
+
     def test_oauth_cannot_fall_back_to_an_app_or_embedded_credentials(self):
         manifest = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())
         self.assertNotIn("apps", manifest)
-        self.assertNotIn("connectors", manifest)
+        (connector,) = manifest["connectors"]
+        self.assertEqual(connector["slug"], "wework-figma-account")
+        self.assertEqual(connector["localAuth"]["kind"], "browser_oauth")
+        self.assertEqual(connector["accountAuth"]["credentialType"], "bearer")
+        for action in ("health", "start", "logout"):
+            self.assertTrue((PLUGIN / connector["localAuth"][action][0]).is_file())
         self.assertFalse((PLUGIN / ".app.json").exists())
         self.assertFalse((PLUGIN / "plugin.lock.json").exists())
         config = json.loads((PLUGIN / ".mcp.json").read_text())
@@ -24,11 +38,14 @@ class FigmaMigrationTests(unittest.TestCase):
         server = config["mcpServers"]["wework_figma"]
         # In particular forbid chatgpt auth, header helpers, proxy endpoints,
         # bearer env vars, and static client secrets in this distributable.
-        self.assertEqual(set(server), {"type", "url", "auth", "oauth_resource"})
-        self.assertEqual(server["type"], "http")
-        self.assertEqual(server["auth"], "oauth")
-        self.assertEqual(server["url"], "https://mcp.figma.com/mcp")
-        self.assertEqual(server["oauth_resource"], server["url"])
+        self.assertEqual(
+            set(server),
+            {"type", "command", "args", "cwd", "env_vars", "tool_timeout_sec"},
+        )
+        self.assertEqual(server["type"], "stdio")
+        self.assertEqual(server["command"], "node")
+        self.assertEqual(server["args"], ["./scripts/mcp-launcher.mjs"])
+        self.assertIn("WEGENT_PLUGIN_AUTH_MODE", server["env_vars"])
 
     def test_every_workflow_keeps_auth_and_tool_selection_plugin_scoped(self):
         skills = sorted((PLUGIN / "skills").glob("*/SKILL.md"))
@@ -39,9 +56,11 @@ class FigmaMigrationTests(unittest.TestCase):
                 name = re.search(r"^name: (.+)$", text, re.MULTILINE)[1]
                 self.assertEqual(name, path.parent.name)
                 self.assertTrue(name.startswith("wework-figma-"))
-                self.assertIn("this plugin's `wework_figma` remote MCP", text)
+                self.assertIn("this plugin's `wework_figma` local MCP", text)
+                self.assertIn("list_figma_tools", text)
+                self.assertIn("call_figma_tool", text)
                 self.assertIn("../../docs/connection.md", text)
-                self.assertIn("do not substitute the upstream", text)
+                self.assertIn("do not substitute the upstream", text.lower())
                 self.assertNotIn("ToolSearch", text)
 
     def test_vendored_dependency_closure_and_license_survive_adaptation(self):
@@ -62,7 +81,11 @@ class FigmaMigrationTests(unittest.TestCase):
                 if entry["path"] == "LICENSE.txt":
                     self.assertEqual(entry["sha256"], entry["upstreamSha256"])
         self.assertEqual(
-            {p.relative_to(PLUGIN).as_posix() for p in (PLUGIN / "skills").rglob("*") if p.is_file()},
+            {
+                p.relative_to(PLUGIN).as_posix()
+                for p in (PLUGIN / "skills").rglob("*")
+                if p.is_file()
+            },
             {p for p in listed if p.startswith("skills/")},
         )
         self.assertIn("LICENSE.txt", listed)

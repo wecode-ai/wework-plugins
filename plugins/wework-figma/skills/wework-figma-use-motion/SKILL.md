@@ -6,12 +6,22 @@ disable-model-invocation: false
 
 ## Wework connection
 
-Use only tools from this plugin's `wework_figma` remote MCP. Before the first
+Use only tools from this plugin's `wework_figma` local MCP. Before the first
 Figma call in this workflow, read [connection and authorization](../../docs/connection.md).
-Use Wework's standard MCP OAuth connection flow; do not substitute the upstream
-Figma app, another plugin, a personal access token, or a local desktop MCP server.
-If a required tool is unavailable or authentication fails, stop and report the
-connection issue. Never claim a write succeeded without a successful tool result.
+First call `list_figma_tools` to discover the authorized official Figma tools and
+schemas. Every Figma tool named below (such as `whoami`, `create_new_file`,
+`get_design_context`, or `use_figma`) is called through `call_figma_tool` with
+`name` set to that exact remote tool name and `arguments` set to its input object.
+Do not look for those remote names as standalone Wework tools. The local MCP
+proxies the result, including text and images, without inventing tool capabilities.
+
+On `connector_auth_required`, preserve `pluginKey=wework-figma` and
+`connectorSlug=wework-figma-account`, stop, and end the turn so Wework displays its
+standard connector card. Resume only the blocked operation after login. Cloud
+account errors require the source desktop connection and a device grant; never
+start a browser login on the cloud worker. Do not substitute the upstream
+Figma app, another plugin, a personal access token, or a desktop MCP server.
+Never claim a write succeeded without a successful tool result.
 
 # use_figma — Figma Plugin API Skill for Motion
 

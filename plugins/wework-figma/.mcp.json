@@ -1,10 +1,31 @@
 {
   "mcpServers": {
     "wework_figma": {
-      "type": "http",
-      "url": "https://mcp.figma.com/mcp",
-      "auth": "oauth",
-      "oauth_resource": "https://mcp.figma.com/mcp"
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./scripts/mcp-launcher.mjs"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "WEWORK_FIGMA_STATE_DIR",
+        "WEGENT_PLUGIN_AUTH_MODE",
+        "WEGENT_PLUGIN_AUTH_BROKER",
+        "WEGENT_PLUGIN_AUTH_BROKER_TOKEN",
+        "WEGENT_EXECUTOR_HOME",
+        "DEVICE_TYPE",
+        "BROWSER",
+        "LOCALAPPDATA",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy"
+      ],
+      "tool_timeout_sec": 1300
     }
   }
 }

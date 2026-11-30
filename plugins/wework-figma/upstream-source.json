@@ -11,14 +11,15 @@
     "Exclude upstream app binding, stale lock and example agents, commands, hooks and UI.",
     "Replace client-specific ToolSearch instructions with runtime tool discovery.",
     "Keep optional Code Connect CLI authentication separate from MCP authorization.",
-    "Normalize trailing whitespace in vendored text files."
+    "Normalize trailing whitespace in vendored text files.",
+    "Route all remote tools through the plugin-owned stdio MCP and native connector; cloud calls use the account SDK."
   ],
   "files": [
     {
       "source": "skills/figma-code-connect/SKILL.md",
       "path": "skills/wework-figma-code-connect/SKILL.md",
       "upstreamSha256": "87af3996edb167d6aa3c044cb1bbb6a0d8e2d631c731bb896b1e1e8669640415",
-      "sha256": "501ba7ef7dd78a48f0000278a222c8e603542af685f640c4b3368f139c5dfe11"
+      "sha256": "cf2c05b1b722f092764407aef1f5a816b8e15b1e97e4d4a24050acc48e4f455c"
     },
     {
       "source": "skills/figma-code-connect/references/advanced-patterns.md",
@@ -36,19 +37,19 @@
       "source": "skills/figma-create-new-file/SKILL.md",
       "path": "skills/wework-figma-create-new-file/SKILL.md",
       "upstreamSha256": "82e0a018692d3d009b5d2c83ecce9203a4ce7dfbdb98b7b13a4f7e5b11832bc2",
-      "sha256": "a0bbc423c3965c0982682c82d74b764e8a3e8e4cffbc1ba77bb8e026c99a5fb2"
+      "sha256": "91d41fa3f4b84329c099647688eec9e002d9f79034b1e4f3862bbc846cf047c7"
     },
     {
       "source": "skills/figma-design-to-code/SKILL.md",
       "path": "skills/wework-figma-design-to-code/SKILL.md",
       "upstreamSha256": "936bbe68b4731d4a8748db15f85247efde232c8ae0902857c2c79a9ed40649ea",
-      "sha256": "3a6ab095c17f476a33acdd0ac0455fec70ec95404c9fe085087c7dc69f75d603"
+      "sha256": "f92ef22c57257dd3e6f06d62c810a30b848dcb95c345ff1ce732424fb8272beb"
     },
     {
       "source": "skills/figma-generate-design/SKILL.md",
       "path": "skills/wework-figma-generate-design/SKILL.md",
       "upstreamSha256": "4585464c09bed50215151e468ab8476848adcf56da017811ddcbfff199ee0b56",
-      "sha256": "aa8040920a3179ae4cf07438b1c17a5e50629233c065e7388c9de14b0d60c36a"
+      "sha256": "521472d7d7d53eda231a12a6caf9dd5f8f779834a67a2977f65cd9c40ff8d0dd"
     },
     {
       "source": "skills/figma-generate-design/references/componentization.md",
@@ -66,7 +67,7 @@
       "source": "skills/figma-generate-diagram/SKILL.md",
       "path": "skills/wework-figma-generate-diagram/SKILL.md",
       "upstreamSha256": "7297638dbf2130d1b37bfd85df65d290a4dd0b11a11b54abafcf7d07565922b5",
-      "sha256": "88edf958e4abd4d0f9b2e00bf3e494537e395a19860bc5ee02cba119cf920a81"
+      "sha256": "dd07b198aef3985fd7e65b29e7d77feab0e33a112d6d0ac1721d106b226c24e3"
     },
     {
       "source": "skills/figma-generate-diagram/references/architecture.md",
@@ -114,7 +115,7 @@
       "source": "skills/figma-generate-library/SKILL.md",
       "path": "skills/wework-figma-generate-library/SKILL.md",
       "upstreamSha256": "3c995d483bbf4761392ba0c2e00df2b1b1c632cc05c6e7df57a2e89c311f53b7",
-      "sha256": "e77a516da4b93fe27388c594b923392d28b355b3c1a585c8e2702200b22939c8"
+      "sha256": "45c5033f98fb0556b952eeb88a0d9d1c7f6b1b658d14a537603035e889cbbd98"
     },
     {
       "source": "skills/figma-generate-library/references/code-connect-setup.md",
@@ -210,7 +211,7 @@
       "source": "skills/figma-implement-motion/SKILL.md",
       "path": "skills/wework-figma-implement-motion/SKILL.md",
       "upstreamSha256": "2e26e67284d47c6a74aedf9dca7543f4c8817dafc59a11abb156d4f7feedb2c2",
-      "sha256": "58028c58c94ccabc7f7db7ce21b46bb0515e46f76f12f07d90a2c64b31f23fba"
+      "sha256": "15cdd0e31e77e783c9a3f7e7672df81cb9d2d3b31bcbd5afa036fca2de0df6d0"
     },
     {
       "source": "skills/figma-implement-motion/references/examples-and-anti-examples.md",
@@ -252,7 +253,7 @@
       "source": "skills/figma-swiftui/SKILL.md",
       "path": "skills/wework-figma-swiftui/SKILL.md",
       "upstreamSha256": "868c4defe2c0854f5a3e27594d3fa0f20347c86a9b15d103483b7488bfa8affe",
-      "sha256": "fdcd6a576ef7e401ab605a2f801d86593e1a0161323c77ebdd65ff6c8e1e91d8"
+      "sha256": "bf88a968eb1f2fbf90726d60e1ea7d2f5f14f52b1ab16d645e004fb261fdace7"
     },
     {
       "source": "skills/figma-swiftui/references/code-to-design.md",
@@ -270,7 +271,7 @@
       "source": "skills/figma-use/SKILL.md",
       "path": "skills/wework-figma-use/SKILL.md",
       "upstreamSha256": "7de62bb574c7acf3241643e0aafcea13e48ff06a12ef5203447eda3584e6ff4f",
-      "sha256": "3921b831fb76a510aef607cb01ef8b9bd30c78561393ec7229c35aa26e0342fd"
+      "sha256": "9798a69974ad220439ecf8e0b88eb2817764a4e07272d4331125ed8759156ad1"
     },
     {
       "source": "skills/figma-use/references/api-reference.md",
@@ -396,7 +397,7 @@
       "source": "skills/figma-use-figjam/SKILL.md",
       "path": "skills/wework-figma-use-figjam/SKILL.md",
       "upstreamSha256": "16b15da304f777e6bdc79bf425da73fa1ce0ea41af726cab8ddd6f40180acd74",
-      "sha256": "bb989f13ffb1aabcc621773cdb27d4f19a28bb75454b0a59ae401423452186d5"
+      "sha256": "7c9d2b62ead2ec67e529d92727c46a6af6795423d6e1e2f0e0ecf712b1e45f8a"
     },
     {
       "source": "skills/figma-use-figjam/references/batch-modify.md",
@@ -480,7 +481,7 @@
       "source": "skills/figma-use-motion/SKILL.md",
       "path": "skills/wework-figma-use-motion/SKILL.md",
       "upstreamSha256": "d74fa8c9435a5260f8a61e3a8fbf11c068f940ae3423e9be2efde8b5e785d78c",
-      "sha256": "5a40981dc9985a86869320077301e82c0d33f4d38ed46a08222eb2b2da646dff"
+      "sha256": "04d0002f6710be8ff86ff0b6bf2a181af87ec4f467809ce49fdcc9f579487ec6"
     },
     {
       "source": "skills/figma-use-motion/references/motion-easing.md",
@@ -498,7 +499,7 @@
       "source": "skills/figma-use-slides/SKILL.md",
       "path": "skills/wework-figma-use-slides/SKILL.md",
       "upstreamSha256": "0a69a65e686dcc223581afb409a4d31cf318716e2c65cc9c926839a8737e71a4",
-      "sha256": "24d40ee6e5ce332b8aa3fd3251684004a6da8c059f09cdeba8e68ba516d0b2d0"
+      "sha256": "3f9abfde06097ea662cc4849feae6165abd8da9342906ab906a4d6409676324f"
     },
     {
       "source": "skills/figma-use-slides/references/slide-content.md",

@@ -22,7 +22,7 @@ plugins/<name>/                    # one plugin per directory
 - `product-design`: Product design exploration, audits, and interactive prototyping.
 - `spreadsheets`: Create, inspect, edit, render, and validate XLSX workbooks.
 - `wecom`: WeCom collaboration through the official local CLI.
-- `wework-figma`: Twelve adapted Figma workflows using Figma's official remote MCP and native MCP OAuth. Figma MCP Catalog admission and real Wework authorization acceptance remain required; see the [connection guide](plugins/wework-figma/README.md).
+- `wework-figma`: Twelve adapted Figma workflows with a native Wework connector, plugin-owned OAuth, a local MCP proxy and SDK-backed account snapshots for cloud calls. Figma client approval and real Wework authorization/cloud acceptance remain required; see the [connection guide](plugins/wework-figma/README.md).
 - `wework-github`: Local MCP tools for repositories, issues, pull requests, and Actions with GitHub CLI authorization. The plugin opens its own account-management page in the execution device's browser; no custom OAuth app, Client ID, or native host authorization card is required. See the [authentication guide](plugins/wework-github/README.md).
 
 ## Local artifact runtime
