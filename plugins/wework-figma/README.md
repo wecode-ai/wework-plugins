@@ -3,6 +3,7 @@
 `wework-figma` 将上游 Figma 工作流迁移为独立 Wework 插件。插件身份、MCP
 服务名和 Skill 名称均与上游分开，通过 `https://mcp.figma.com/mcp` 访问 Figma。
 移除了上游 ChatGPT App 绑定，0.2.0 补齐插件内 OAuth、原生连接器及本地 MCP。
+0.2.1 修复原生授权失败的 `hint` 输出；注册 403 和云设备限制等错误可以保留到宿主界面。
 
 本版本是**已实现连接器、待真实授权验收的测试包**。Figma 官方要求新 MCP 客户端获得 Catalog
 准入；仅安装插件不代表 Wework 已获得准入。当前未验证 Wework 中的真实授权和业务

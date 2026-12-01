@@ -247,6 +247,11 @@ def connect(store=None, http=None, open_browser=None, timeout=540):
                 raise FigmaError(
                     exc.code, "During Figma OAuth client registration: " + exc.message
                 ) from None
+            if exc.code == "figma_access_denied":
+                raise FigmaError(
+                    "figma_oauth_registration_rejected",
+                    "Figma rejected OAuth client registration (HTTP 403), before user authorization. Check this client's registration permission with Figma.",
+                ) from None
             raise FigmaError(
                 "figma_oauth_registration_rejected",
                 "Figma rejected OAuth client registration. Confirm the client's MCP approval and registration requirements. "
@@ -353,9 +358,6 @@ def health(store=None, http=None):
             raise
         return {"status": "ok", **account}
     except FigmaError as exc:
-        return {
-            "status": "need_login"
-            if exc.code == "connector_auth_required"
-            else "error",
-            **exc.public(),
-        }
+        return exc.native(
+            "need_login" if exc.code == "connector_auth_required" else "error"
+        )

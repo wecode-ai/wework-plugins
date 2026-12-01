@@ -58,6 +58,7 @@ class Provider:
         self.callback_statuses = []
         self.fail_refresh = False
         self.fail_call = False
+        self.registration_status = 200
         self.refresh_count = 0
         self.browser_query = {}
         self.workers = []
@@ -105,6 +106,10 @@ class Provider:
                 )
                 owner.requests.append(("POST", url, payload, dict(self.headers)))
                 if url == oauth.REGISTER:
+                    if owner.registration_status != 200:
+                        return self.respond(
+                            {"message": "Forbidden"}, owner.registration_status
+                        )
                     self.respond(
                         {
                             "client_id": "test-client",
@@ -285,7 +290,9 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("test-code", self.provider.callback_body)
         self.store.disconnect()
         self.assertEqual(oauth.health(self.store, self.http)["status"], "need_login")
-        self.assertNotIn("test-access-token", self.store.path.read_text(encoding="utf-8"))
+        self.assertNotIn(
+            "test-access-token", self.store.path.read_text(encoding="utf-8")
+        )
 
     def test_invalid_state_does_not_consume_login(self):
         self.login("invalid-state")
@@ -305,6 +312,17 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(raised.exception.code, expected)
             with self.store.locked():
                 self.assertNotIn("grant", self.store.read())
+
+    def test_registration_403_is_reported_before_opening_browser(self):
+        self.provider.registration_status = 403
+        with self.assertRaises(FigmaError) as raised:
+            self.login()
+        self.assertEqual(raised.exception.code, "figma_oauth_registration_rejected")
+        self.assertIn("HTTP 403", raised.exception.native()["hint"])
+        self.assertNotIn("file permissions", raised.exception.native()["hint"])
+        self.assertEqual(self.provider.browser_query, {})
+        with self.store.locked():
+            self.assertNotIn("grant", self.store.read())
 
     def test_late_callback_cannot_restore_logged_out_credentials(self):
         with self.assertRaises(FigmaError) as raised:
@@ -645,6 +663,75 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(stdout, b"")
         with self.store.locked():
             self.assertEqual(self.store.read()["generation"], 40)
+
+
+class NativeStatusTests(unittest.TestCase):
+    def invoke_native(self, action):
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            code = cli.main([action])
+        return code, json.loads(output.getvalue())
+
+    def test_connect_error_hint_survives_host_projection(self):
+        failure = FigmaError(
+            "figma_oauth_registration_rejected", "Registration failed with HTTP 403."
+        )
+        with (
+            patch.dict(os.environ, {"WEGENT_PLUGIN_AUTH_MODE": "local"}),
+            patch.object(oauth, "connect", side_effect=failure),
+        ):
+            code, response = self.invoke_native("connect")
+        self.assertEqual(code, 1)
+        # Match the fields retained by the host's normalize_status_response.
+        projected = {key: response[key] for key in ("status", "hint")}
+        self.assertEqual(projected["status"], "error")
+        self.assertIn("figma_oauth_registration_rejected", projected["hint"])
+        self.assertIn("HTTP 403", projected["hint"])
+
+    def test_health_missing_auth_has_hint_and_identity(self):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(
+                os.environ,
+                {
+                    "WEWORK_FIGMA_STATE_DIR": temporary,
+                    "WEGENT_PLUGIN_AUTH_MODE": "local",
+                },
+            ),
+        ):
+            code, response = self.invoke_native("health")
+        self.assertEqual(code, 0)
+        self.assertEqual(response["status"], "need_login")
+        self.assertIn("connector_auth_required", response["hint"])
+        self.assertEqual(response["connectorSlug"], "wework-figma-account")
+
+    def test_unexpected_error_hint_does_not_expose_exception(self):
+        with (
+            patch.dict(os.environ, {"WEGENT_PLUGIN_AUTH_MODE": "local"}),
+            patch.object(
+                oauth, "connect", side_effect=RuntimeError("synthetic-client-secret")
+            ),
+        ):
+            code, response = self.invoke_native("connect")
+        self.assertEqual(code, 1)
+        self.assertIn("figma_internal_error", response["hint"])
+        self.assertNotIn("synthetic-client-secret", json.dumps(response))
+
+    def test_cloud_mode_has_explanatory_hint_without_opening_oauth(self):
+        with (
+            patch.dict(os.environ, {"WEGENT_PLUGIN_AUTH_MODE": "cloud"}),
+            patch.object(oauth, "connect") as connect,
+        ):
+            code, response = self.invoke_native("connect")
+        self.assertEqual(code, 1)
+        self.assertIn("figma_login_requires_source_device", response["hint"])
+        connect.assert_not_called()
+
+    def test_oauth_health_error_retains_hint(self):
+        failure = FigmaError("figma_network_error", "Figma could not be reached.")
+        with patch.object(oauth, "access", side_effect=failure):
+            response = oauth.health()
+        self.assertEqual(response["status"], "error")
+        self.assertIn("figma_network_error", response["hint"])
 
 
 class HttpBoundaryTests(unittest.TestCase):

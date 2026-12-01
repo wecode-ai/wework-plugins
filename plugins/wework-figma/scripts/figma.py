@@ -98,7 +98,13 @@ def main(arguments):
     if arguments and arguments[0] in auth_provider.ALLOWED_COMMANDS:
         return business(arguments)
     if len(arguments) != 1 or arguments[0] not in {"health", "connect", "disconnect"}:
-        print(json.dumps({"status": "error", "code": "invalid_arguments"}))
+        print(
+            json.dumps(
+                FigmaError(
+                    "invalid_arguments", "Use health, connect or disconnect."
+                ).native()
+            )
+        )
         return 2
     try:
         if os.environ.get("WEGENT_PLUGIN_AUTH_MODE") == "cloud":
@@ -119,24 +125,18 @@ def main(arguments):
     except FigmaError as exc:
         print(
             json.dumps(
-                {
-                    "status": "cancelled"
-                    if exc.code == "figma_auth_cancelled"
-                    else "error",
-                    "errorCode": exc.code,
-                    **exc.public(),
-                }
+                exc.native(
+                    "cancelled" if exc.code == "figma_auth_cancelled" else "error"
+                )
             )
         )
         return 1
     except Exception:
         print(
             json.dumps(
-                {
-                    "status": "error",
-                    "code": "figma_internal_error",
-                    "message": "Figma authentication could not finish.",
-                }
+                FigmaError(
+                    "figma_internal_error", "Figma authentication could not finish."
+                ).native()
             )
         )
         return 1

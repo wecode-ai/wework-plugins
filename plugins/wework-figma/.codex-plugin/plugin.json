@@ -1,6 +1,6 @@
 {
   "name": "wework-figma",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "通过 Wework 原生连接器和插件内 OAuth 直连 Figma 官方 MCP。",
   "author": {
     "name": "Wework"

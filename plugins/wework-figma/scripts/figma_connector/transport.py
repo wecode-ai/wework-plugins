@@ -87,7 +87,7 @@ class Http:
             if status == 403:
                 raise FigmaError(
                     "figma_access_denied",
-                    "Figma denied access. Check client approval and file permissions.",
+                    "Figma denied access (HTTP 403). Check client approval and file permissions.",
                 ) from None
             if status == 404:
                 raise FigmaError(
