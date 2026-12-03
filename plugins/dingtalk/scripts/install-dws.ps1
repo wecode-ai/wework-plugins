@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'invoke-dws.ps1')
+. ([System.IO.Path]::Combine($PSScriptRoot, 'invoke-dws.ps1'))
 
 if (-not [string]::IsNullOrWhiteSpace($env:DWS_BINARY_PATH) -and
     (Test-Path -LiteralPath $env:DWS_BINARY_PATH -PathType Leaf)) {
