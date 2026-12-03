@@ -1,9 +1,28 @@
+param(
+    [switch]$UseExtendedPaths
+)
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-$authScript = Join-Path $scriptDirectory 'local-auth.ps1'
-$readyScript = Join-Path $scriptDirectory 'ensure-dws-ready.ps1'
+$authScript = [System.IO.Path]::Combine($PSScriptRoot, 'local-auth.ps1')
+$readyScript = [System.IO.Path]::Combine($PSScriptRoot, 'ensure-dws-ready.ps1')
+if ($UseExtendedPaths) {
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        throw 'Extended Windows path tests require Windows.'
+    }
+    foreach ($name in @('authScript', 'readyScript')) {
+        $path = [System.IO.Path]::GetFullPath((Get-Variable $name -ValueOnly))
+        if (-not $path.StartsWith('\\?\')) {
+            if ($path.StartsWith('\\')) {
+                $path = '\\?\UNC\' + $path.Substring(2)
+            } else {
+                $path = '\\?\' + $path
+            }
+        }
+        Set-Variable -Name $name -Value $path
+    }
+}
 $testRoot = Join-Path ([System.IO.Path]::GetTempPath()) `
     ('wegent-dingtalk-auth-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
@@ -225,6 +244,14 @@ $userName = [string][char]0x9648 + [char]0x4fca + [char]0x9f99
     if (Test-Path -LiteralPath (Join-Path $retryState 'calls')) {
         throw 'An existing login must not start operation-specific permission authorization.'
     }
+
+    $logoutOutput = Invoke-AuthTest 'logout' $retryState
+    Assert-Contains $logoutOutput '"status":"ok"'
+    if (Test-Path -LiteralPath (Join-Path $retryState 'authenticated')) {
+        throw 'Logout must remove the persisted local login.'
+    }
+    $loggedOutOutput = Invoke-AuthTest 'health' $retryState
+    Assert-Contains $loggedOutOutput '"status":"need_login"'
 
     $failedState = Join-Path $testRoot 'failed'
     New-Item -ItemType Directory -Path $failedState | Out-Null

@@ -18,8 +18,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-. (Join-Path $scriptDirectory 'invoke-dws.ps1')
+# The executor can pass a \\?\ path, which Join-Path cannot handle reliably.
+. ([System.IO.Path]::Combine($PSScriptRoot, 'invoke-dws.ps1'))
 
 $dws = $env:WEGENT_LOCAL_AUTH_TOOL
 

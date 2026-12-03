@@ -17,9 +17,25 @@ jobs:
       - name: Run repository compatibility tests
         shell: powershell
         run: python -m unittest discover -s tests -v
-      - name: Test DingTalk Windows authorization
+      - name: Test DingTalk authorization on Windows PowerShell 5.1
         shell: powershell
-        run: powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/dingtalk/scripts/test-local-auth.ps1
+        run: |
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/dingtalk/scripts/test-local-auth.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/dingtalk/scripts/test-local-auth.ps1 -UseExtendedPaths
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test DingTalk paths and authorization on PowerShell 7
+        shell: pwsh
+        env:
+          DINGTALK_TEST_POWERSHELL: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_dingtalk_windows_paths.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $powershell = (Get-Process -Id $PID).Path
+          & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/dingtalk/scripts/test-local-auth.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/dingtalk/scripts/test-local-auth.ps1 -UseExtendedPaths
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test Lark native command boundary
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File plugins/lark/scripts/test-native-command.ps1

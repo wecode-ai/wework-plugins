@@ -9,8 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-. (Join-Path $scriptDirectory 'invoke-dws.ps1')
+. ([System.IO.Path]::Combine($PSScriptRoot, 'invoke-dws.ps1'))
 
 $python = Get-Command python3 -ErrorAction SilentlyContinue
 $pythonPrefix = @()

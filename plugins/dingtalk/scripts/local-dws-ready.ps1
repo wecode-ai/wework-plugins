@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-. (Join-Path $scriptDirectory 'invoke-dws.ps1')
-$dws = & (Join-Path $scriptDirectory 'install-dws.ps1') -PrintPath |
+$scriptDirectory = $PSScriptRoot
+. ([System.IO.Path]::Combine($scriptDirectory, 'invoke-dws.ps1'))
+$dws = & ([System.IO.Path]::Combine($scriptDirectory, 'install-dws.ps1')) -PrintPath |
     Select-Object -Last 1
 
 function Test-AuthenticatedStatus {

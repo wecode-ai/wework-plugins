@@ -6,10 +6,13 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
-. (Join-Path $scriptDirectory 'invoke-dws.ps1')
+$scriptDirectory = $PSScriptRoot
+. ([System.IO.Path]::Combine($scriptDirectory, 'invoke-dws.ps1'))
 $dwsExitCode = -1
 Invoke-NativeCommand `
-    -Command { & (Join-Path $scriptDirectory 'run-python.ps1') -ScriptPath (Join-Path $scriptDirectory 'dws.py') @DwsArguments } `
+    -Command {
+        & ([System.IO.Path]::Combine($scriptDirectory, 'run-python.ps1')) `
+            -ScriptPath ([System.IO.Path]::Combine($scriptDirectory, 'dws.py')) @DwsArguments
+    } `
     -ExitCode ([ref]$dwsExitCode)
 exit $dwsExitCode
