@@ -5,6 +5,17 @@
   },
   "plugins": [
     {
+      "name": "wework-figma",
+      "source": {
+        "source": "local",
+        "path": "./plugins/wework-figma"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "创意"
+    },
+    {
       "name": "wework-github",
       "source": {
         "source": "local",

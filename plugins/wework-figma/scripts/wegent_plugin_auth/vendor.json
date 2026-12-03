@@ -1,0 +1,13 @@
+{
+  "sdk": "wegent-plugin-auth-python",
+  "version": "0.7.2",
+  "protocolVersion": 1,
+  "files": {
+    "LICENSE": "e7e430d6f6693d9e1fe09961d873d7c8f6938bfd57746d60d18b895c62b15760",
+    "__init__.py": "ecb2d55048cc471dd18456371bbbfc094a2d92ed5617898176e1afec4be84e23",
+    "adapter.py": "c51549ca0e1503f6d714a52bdf6ddc265e4067aa8d4470e5c6c9077d10f5d8e6",
+    "configuration.py": "0bb293d2c82db21c5eb19a88cea884fa758700c4350e93baa238b87c5d5e08ae",
+    "runtime.py": "227d43e23a609d0a4be30513405945fa0ad7981d164ee4a7ee54c3eeea66674a",
+    "transport.py": "664e4a848c9fea879f729a967191c37d7ab02a0180c0f02bced4cd62c4199c34"
+  }
+}
