@@ -149,22 +149,97 @@ class RuntimeTests(unittest.TestCase):
                         local_auth.action("login")
                 self.assertEqual(browser.call_count, 1)
 
+    def test_pending_scopes_only_consumed_by_verified_attempt(self):
+        bot = "feishu:app"
+        account = bot + ":expected"
+        scopes = ["--scope", "im:message:readonly"]
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(native, "state_root", return_value=Path(directory)),
+            patch.object(native, "context", return_value={"bot": bot}),
+            patch.object(local_auth, "browser_flow") as browser,
+            patch.object(native, "invoke") as probe,
+            patch.dict(os.environ),
+        ):
+            request = native.receipt(bot).with_suffix(".scopes.json")
+            lark_cli.scope_request(scopes, bot)
+            for index, outcome in enumerate(
+                ("wrong", "missing", "replaced", "success")
+            ):
+                attempt = f"{index:064x}"
+                source = Path(directory) / attempt
+                source.mkdir()
+                os.environ["WEGENT_PLUGIN_AUTH_CONTEXT"] = json.dumps(
+                    {
+                        "purpose": "managed_recovery",
+                        "action_scope": "managed",
+                        "use_keyring": False,
+                        "attempt_id": attempt,
+                        "source_configuration": {native.SOURCE: str(source)},
+                        "account_id": account,
+                    }
+                )
+                self.assertEqual(local_auth.action("login")["status"], "ok")
+                browser.assert_called_with(["auth", "login", *scopes, "--json"])
+                self.assertTrue(
+                    request.exists(), "browser success is not account proof"
+                )
+                if outcome == "replaced":
+                    # Another request can have the same arguments but a newer owner.
+                    lark_cli.scope_request(scopes, bot)
+                identity = bot + ":other" if outcome == "wrong" else account
+                probe.return_value = subprocess.CompletedProcess(
+                    [],
+                    int(outcome == "missing"),
+                    json.dumps({"account_id": identity}).encode(),
+                )
+                if outcome in ("wrong", "missing"):
+                    code = (
+                        "account_mismatch"
+                        if outcome == "wrong"
+                        else "account_unverified"
+                    )
+                    with self.assertRaisesRegex(AuthError, code):
+                        local_auth.action("health")
+                else:
+                    # A concurrent local command holds the profile lock.
+                    with native.locked():
+                        self.assertTrue(local_auth.action("health")["oauth_ready"])
+                if outcome != "success":
+                    self.assertEqual(json.loads(request.read_text()), scopes)
+                else:
+                    self.assertFalse(request.exists())
+
     def test_host_binding_routes_user_only_and_managed_logout_spares_local_login(self):
         binding = {"account_id": "lark:app:managed", "connection_id": "connection"}
         with (
             tempfile.TemporaryDirectory() as directory,
             patch.object(native, "locked", contextlib.nullcontext),
             patch.object(native, "context", return_value={"user": "lark:app:local"}),
-            patch.object(native, "receipt", return_value=Path(directory) / "receipt.json"),
-            patch.object(native, "managed_binding", return_value=binding),
-            patch.object(native, "invoke", return_value=subprocess.CompletedProcess([], 0)) as local,
+            patch.object(native, "state_root", return_value=Path(directory)),
+            patch.object(
+                native, "managed_binding", return_value=binding
+            ) as binding_lookup,
+            patch.object(
+                native, "invoke", return_value=subprocess.CompletedProcess([], 0)
+            ) as local,
             patch.object(lark_cli, "run_account_command", return_value="") as run,
             patch.dict(os.environ, WEGENT_PLUGIN_AUTH_MODE="local"),
         ):
+            local_receipt = native.receipt("lark:app:local")
+            managed_receipt = native.receipt(binding["account_id"])
+            local_receipt.touch()
+            managed_receipt.touch()
             self.assertEqual(lark_cli.main(["docs", "--as", "user"]), 0)
             self.assertEqual(run.call_args.kwargs["account_id"], binding["account_id"])
             os.environ["WEGENT_PLUGIN_AUTH_CONTEXT"] = '{"action_scope":"managed"}'
             self.assertEqual(local_auth.action("logout")["status"], "ok")
+            self.assertTrue(local_receipt.exists())
+            self.assertFalse(managed_receipt.exists())
+            # The host may remove the binding before invoking the logout callback.
+            binding_lookup.return_value = None
+            self.assertEqual(local_auth.action("logout")["status"], "ok")
+            self.assertTrue(local_receipt.exists())
             local.assert_not_called()
             self.assertEqual(lark_cli.main(["docs", "--as", "bot"]), 0)
             local.assert_called_once_with(["local", "docs", "--as", "bot"])

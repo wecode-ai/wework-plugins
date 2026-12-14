@@ -85,21 +85,24 @@ def login_options(value):
         value = native.context()
         if not value:
             raise AuthError("plugin_auth_login_failed")
-    request = native.receipt(value.get("bot", "")).with_suffix(".scopes.json")
-    if not request.exists():
-        return request, ["--recommend"]
-    if request.stat().st_size > 40000:
-        raise AuthError("plugin_auth_invalid_command")
-    arguments = json.loads(request.read_text())
-    from lark_cli import validate_scopes
+    bot = value.get("bot", "")
+    with native.locked_scopes(bot) as request:
+        if not request.exists():
+            return bot, ["--recommend"], None
+        if request.stat().st_size > 40000:
+            raise AuthError("plugin_auth_invalid_command")
+        arguments = json.loads(request.read_text())
+        from lark_cli import validate_scopes
 
-    validate_scopes(arguments)
-    return request, arguments
+        validate_scopes(arguments)
+        return bot, arguments, scope_revision(request)
 
 
 def login_locked(value=None):
-    request, arguments = login_options(native.context() if value is None else value)
-    if request.exists() or native.invoke(["local-health"], capture=True).returncode:
+    bot, arguments, revision = login_options(
+        native.context() if value is None else value
+    )
+    if revision is not None or native.invoke(["local-health"], capture=True).returncode:
         browser_flow(["auth", "login", *arguments, "--json"])
     if native.invoke(["local-health"], capture=True).returncode:
         raise AuthError("plugin_auth_login_failed")
@@ -107,7 +110,38 @@ def login_locked(value=None):
     value = native.context()
     if value.get("user"):
         native.receipt(value["user"]).unlink(missing_ok=True)
-    request.unlink(missing_ok=True)
+    if revision is not None:
+        consume_scopes(bot, revision)
+
+
+def scope_revision(request):
+    # scope_request atomically replaces the file, even for identical arguments.
+    info = request.stat()
+    return f"{request.name}:{info.st_dev}:{info.st_ino}:{info.st_mtime_ns}".encode(
+        "ascii"
+    )
+
+
+def scope_marker(context):
+    return Path(context["source_configuration"][native.SOURCE]) / "pending-scopes"
+
+
+def managed_login(context):
+    with native.locked():
+        _, arguments, revision = login_options(native.context())
+    # The browser may wait for several minutes. Keep only the attempt lock.
+    browser_flow(["auth", "login", *arguments, "--json"])
+    if revision is not None:
+        # Login and proof run in separate processes in the same attempt directory.
+        with scope_marker(context).open("xb") as stream:
+            stream.write(revision)
+    return {"status": "ok"}
+
+
+def consume_scopes(bot, revision):
+    with native.locked_scopes(bot) as request:
+        if request.exists() and revision == scope_revision(request):
+            request.unlink()
 
 
 def recovery_proof(context):
@@ -117,6 +151,16 @@ def recovery_proof(context):
     account = json.loads(result.stdout)["account_id"]
     if not account or account != context.get("account_id", account):
         raise AuthError("plugin_auth_account_mismatch", stage="account_verify")
+    # Keep the request if the attempt marker cannot be read. The host cleans it up.
+    marker = scope_marker(context)
+    if marker.is_file() and not marker.is_symlink():
+        try:
+            with marker.open("rb") as stream:
+                revision = stream.read(256)
+        except OSError:
+            revision = None
+        if revision:
+            consume_scopes(account.rsplit(":", 1)[0], revision)
     return {
         "status": "ok",
         "attempt_id": context["attempt_id"],
@@ -148,6 +192,26 @@ def managed_health(account):
     }
 
 
+def logout():
+    context = authorization_context()
+    scope = context.get("action_scope")
+    if scope == "managed":
+        # The host may have removed the binding already. Never infer it from
+        # the active local profile or its legacy receipt.
+        managed = native.managed_user("")
+    else:
+        value = native.context()
+        managed = native.managed_user(value.get("user", "")) if scope is None else None
+        if not managed and value:
+            if native.invoke(["local-clear"], capture=True).returncode:
+                raise AuthError("plugin_auth_logout_failed")
+    if managed:
+        if managed != context.get("account_id", managed):
+            raise AuthError("plugin_auth_account_mismatch")
+        native.receipt(managed).unlink(missing_ok=True)
+    return {"status": "ok"}
+
+
 def action(command):
     context = native.recovery_context()
     if context:
@@ -156,36 +220,17 @@ def action(command):
                 return recovery_proof(context)
             if command != "login":
                 raise AuthError("plugin_auth_invalid_command")
-            with native.locked():
-                request, arguments = login_options(native.context())
-            # The browser may wait for several minutes. Keep only the attempt lock.
-            browser_flow(["auth", "login", *arguments, "--json"])
-            if arguments != ["--recommend"]:
-                with native.locked():
-                    if request.exists() and request.stat().st_size <= 40000:
-                        if json.loads(request.read_text()) == arguments:
-                            request.unlink()
-            return {"status": "ok"}
+            return managed_login(context)
     with native.locked():
+        if command == "logout":
+            return logout()
         value = native.context()
-        account = value.get("user", "")
         if command == "login":
             login_locked(value)
             return {"status": "ok"}
-        if command == "logout":
-            scope = authorization_context().get("action_scope")
-            managed = scope == "managed" or (
-                scope is None and native.managed_user(account) is not None
-            )
-            if not managed and value:
-                if native.invoke(["local-clear"], capture=True).returncode:
-                    raise AuthError("plugin_auth_logout_failed")
-            if account and scope != "local":
-                native.receipt(account).unlink(missing_ok=True)
-            return {"status": "ok"}
         if command != "health":
             raise AuthError("plugin_auth_invalid_command")
-        managed = native.managed_user(account)
+        managed = native.managed_user(value.get("user", ""))
         if not managed:
             ready = native.invoke(["local-health"], capture=True).returncode == 0
             return {

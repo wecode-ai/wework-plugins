@@ -27,11 +27,23 @@ def state_root():
     return path
 
 
-@contextlib.contextmanager
 def locked(context=None):
     # Local profiles share a system keychain. Isolated grants never address it.
     root = Path(context["source_configuration"][SOURCE]) if context else state_root()
-    with (root / "source.lock").open("a+b") as stream:
+    return _file_lock(root / "source.lock")
+
+
+@contextlib.contextmanager
+def locked_scopes(bot):
+    # Never hold this lock during a browser flow or a business command.
+    request = receipt(bot).with_suffix(".scopes.json")
+    with _file_lock(request.with_suffix(".lock")):
+        yield request
+
+
+@contextlib.contextmanager
+def _file_lock(path):
+    with path.open("a+b") as stream:
         if stream.tell() == 0:
             stream.write(b"0")
             stream.flush()

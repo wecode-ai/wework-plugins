@@ -33,10 +33,10 @@ def scope_request(arguments, bot_account):
     validate_scopes(arguments)
     if not bot_account:
         raise AuthError("plugin_auth_invalid_command")
-    path = native.receipt(bot_account).with_suffix(".scopes.json")
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(arguments))
-    temporary.replace(path)
+    with native.locked_scopes(bot_account) as path:
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(arguments))
+        temporary.replace(path)
 
 
 def identity(arguments):
