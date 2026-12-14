@@ -176,13 +176,15 @@ func run(ctx context.Context, credential pluginauth.Credential, arguments []stri
 		return err
 	}
 	if !token.ExpiresAt.After(time.Now().Add(30 * time.Second)) {
-		// A controlled business result leaves the host connection available for
-		// the next source-sync update. No network call or refresh is attempted.
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{
-			"success": false, "authenticated": false,
-			"error":   "dingtalk_cloud_token_expired",
-			"message": "云端认证已过期，请打开本地 WeWork，等待 DWS 刷新同步；本地使用不受影响。",
-		})
+		// A nonzero exit with a fixed failure frame lets the host request a
+		// newer snapshot. Never refresh here or replay the business command.
+		if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
+			"status": "error", "code": "plugin_auth_reconnect_required",
+			"stage": "run", "credentialEffect": "none",
+		}); err != nil {
+			return err
+		}
+		return denied
 	}
 	// Execute the upstream CLI with the same business command implementation.
 	if len(arguments) == 1 && arguments[0] == "account-status" {

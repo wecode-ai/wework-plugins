@@ -113,8 +113,7 @@ def main(arguments: list[str]) -> int:
                 ROOT, "dingtalk-access", arguments, account_id=account
             )
             sys.stdout.write(output)
-            # Expected snapshot expiry is a business result, not a host protocol
-            # failure. Preserve it for helpers without replaying the operation.
+            # Older installed adapters may still return expiry as business JSON.
             try:
                 result = json.loads(output)
             except ValueError:

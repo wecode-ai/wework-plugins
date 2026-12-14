@@ -78,15 +78,16 @@ func TestExpiredCloudSnapshotNeverTouchesNetworkOrLocalState(t *testing.T) {
 		for _, args := range [][]string{{"account-status"}, {"todo", "task", "get", "--task-id", "synthetic"}} {
 			value := fixture()
 			value["expires_at"] = expiry
+			var runErr error
 			output, err := capture(func() int {
-				if run(context.Background(), value, args) != nil {
-					return 1
-				}
+				runErr = run(context.Background(), value, args)
 				return 0
 			})
-			var result map[string]any
-			if err != nil || json.Unmarshal(output, &result) != nil || result["error"] != "dingtalk_cloud_token_expired" {
-				t.Fatal("expiry was not a recoverable business result")
+			var result map[string]string
+			if runErr == nil || err != nil || json.Unmarshal(output, &result) != nil ||
+				len(result) != 4 || result["status"] != "error" || result["code"] != "plugin_auth_reconnect_required" ||
+				result["stage"] != "run" || result["credentialEffect"] != "none" {
+				t.Fatal("expiry must signal recovery without contacting the provider")
 			}
 		}
 	}

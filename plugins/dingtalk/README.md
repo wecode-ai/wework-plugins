@@ -3,6 +3,9 @@
 该插件将 DingTalk Workspace CLI 的完整 DWS 单体技能资料适配为
 Wegent/WeWork 可发布的 Codex 插件。
 
+0.3.8 云端快照到期或剩余有效期不超过 30 秒时，通知支持恢复的宿主向来源设备请求同步。
+不传输刷新令牌，不自动重试原操作。本机 DWS 登录和刷新方式保持不变。
+
 0.3.5 包含云端授权能力清单读取修复：优先读取 `manifest-v2.json`，保留旧宿主
 `manifest.json` 支持及现有本地登录流程。发布校验见[仓库清单](../../README.md#cloud-authentication-fix-versions)。
 

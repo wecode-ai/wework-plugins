@@ -123,7 +123,12 @@ def verify_native_entry(plugin: Path) -> None:
         }:
             raise ValueError("DWS packaged adapter health failed")
         expired = invoke(plugin, home, {**credential, "expires_at": 1}, "dingtalk-access")
-        if expired.returncode != 0 or json.loads(expired.stdout).get("error") != "dingtalk_cloud_token_expired":
+        if expired.returncode == 0 or json.loads(expired.stdout) != {
+            "status": "error",
+            "code": "plugin_auth_reconnect_required",
+            "stage": "run",
+            "credentialEffect": "none",
+        }:
             raise ValueError("DWS packaged adapter did not reject expired snapshot")
         rejected = [
             invoke(
