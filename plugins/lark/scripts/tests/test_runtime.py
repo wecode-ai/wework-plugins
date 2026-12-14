@@ -248,6 +248,51 @@ class RuntimeTests(unittest.TestCase):
             local.assert_called_with(["local-clear"], capture=True)
             run.assert_called_once()
 
+    def test_managed_logout_after_unbind_clears_only_the_requested_account(self):
+        account = "feishu:app:target"
+        other = "feishu:app:other"
+        context = {"purpose": "local", "action_scope": "managed", "account_id": account}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(native, "state_root", return_value=Path(directory)),
+            patch.object(native, "context", return_value={"user": other}) as profile,
+            patch.object(native, "managed_binding", return_value=None) as binding,
+            patch.object(
+                native, "invoke", return_value=subprocess.CompletedProcess([], 0)
+            ) as local,
+            patch.object(lark_cli, "run_account_command") as broker,
+            patch.dict(
+                os.environ,
+                WEGENT_PLUGIN_AUTH_CONTEXT=json.dumps(context),
+                WEGENT_PLUGIN_AUTH_MODE="local",
+            ),
+        ):
+            native.receipt(account).touch()
+            native.receipt(other).touch()
+            # A changed binding must fence a late callback.
+            binding.return_value = {"account_id": other, "connection_id": "new"}
+            with self.assertRaisesRegex(AuthError, "account_mismatch"):
+                local_auth.action("logout")
+            binding.return_value = None
+            with patch.dict(
+                os.environ,
+                WEGENT_PLUGIN_AUTH_CONTEXT=json.dumps(
+                    dict(context, account_id="other:app:target")
+                ),
+            ):
+                with self.assertRaisesRegex(AuthError, "account_mismatch"):
+                    local_auth.action("logout")
+            self.assertEqual(native.managed_user(account), account)
+            for _ in range(2):
+                self.assertEqual(local_auth.action("logout")["status"], "ok")
+                self.assertIsNone(native.managed_user(account))
+                self.assertEqual(native.managed_user(other), other)
+            local.assert_not_called()
+            profile.return_value = {"user": account}
+            self.assertEqual(lark_cli.main(["docs", "--as", "user"]), 0)
+            local.assert_called_once_with(["local", "docs", "--as", "user"])
+            broker.assert_not_called()
+
     def test_cloud_process_only_sends_public_broker_request(self):
         for manifest_name in ("manifest.json", "manifest-v2.json"):
             with self.subTest(manifest=manifest_name):

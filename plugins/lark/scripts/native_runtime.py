@@ -98,10 +98,10 @@ def recovery_context():
     return context
 
 
-def managed_user(local_account):
+def managed_user(local_account, *, logout_target=None):
     binding = managed_binding(ROOT.parent, "lark")
-    if binding is not None:
-        account = binding["account_id"]
+    account = binding["account_id"] if binding is not None else logout_target
+    if account is not None:
         parts = account.split(":")
         if len(parts) != 3 or parts[0] not in {"feishu", "lark"} or not all(parts):
             raise AuthError("plugin_auth_account_mismatch")

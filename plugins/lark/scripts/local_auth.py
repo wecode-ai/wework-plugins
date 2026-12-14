@@ -196,9 +196,9 @@ def logout():
     context = authorization_context()
     scope = context.get("action_scope")
     if scope == "managed":
-        # The host may have removed the binding already. Never infer it from
-        # the active local profile or its legacy receipt.
-        managed = native.managed_user("")
+        # Revocation can remove the binding before this callback. Only the
+        # host's explicit target may stand in for it, never the local profile.
+        managed = native.managed_user("", logout_target=context.get("account_id"))
     else:
         value = native.context()
         managed = native.managed_user(value.get("user", "")) if scope is None else None
