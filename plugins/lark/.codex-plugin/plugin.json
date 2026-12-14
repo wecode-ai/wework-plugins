@@ -1,6 +1,6 @@
 {
   "name": "lark",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "通过飞书官方 CLI 使用协作能力，本机登录后由 Wegent 托管用户 OAuth 与应用机器人认证。",
   "author": {
     "name": "Wegent"
@@ -50,6 +50,9 @@
       "authPolicy": "on_install",
       "localAuth": {
         "kind": "browser_oauth",
+        "managedRecovery": {
+          "sourceDirectoryEnvironment": "LARK_MANAGED_SOURCE_DIR"
+        },
         "health": [
           "scripts/local-auth.sh",
           "health"
@@ -75,6 +78,9 @@
         ],
         "exportMode": "exclusive",
         "localEnvironment": {
+          "LARK_MANAGED_SOURCE_DIR": {
+            "type": "directory"
+          },
           "LARKSUITE_CLI_CONFIG_DIR": {
             "type": "directory"
           },

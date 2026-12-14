@@ -11,6 +11,91 @@ import tempfile
 from pathlib import Path
 
 
+def recovery_fixture(profile, source):
+    profile.mkdir()
+    source.mkdir()
+    app = {
+        "appId": "cli_test",
+        "brand": "feishu",
+        "appSecret": "synthetic-secret",
+        "users": [{"userOpenId": "ou_local"}],
+    }
+    config = {"currentApp": "cli_test", "apps": [app]}
+    original = json.dumps(config)
+    (profile / "config.json").write_text(original)
+    app["users"] = [{"userOpenId": "ou_new"}]
+    app["appSecret"] = {"source": "keychain", "id": "appsecret:cli_test"}
+    (source / "config.json").write_text(json.dumps(config))
+    grant = source / (
+        "grant-" + hashlib.sha256(b"cli_test:ou_new").hexdigest() + ".json"
+    )
+    grant.write_text(
+        json.dumps(
+            {
+                "appId": "cli_test",
+                "userOpenId": "ou_new",
+                "accessToken": "synthetic-access",
+                "refreshToken": "synthetic-refresh",
+                "expiresAt": 253402300798000,
+                "refreshExpiresAt": 253402300799000,
+            }
+        )
+    )
+    return original, grant
+
+
+def verify_recovery(plugin, home, env):
+    """Exercise the packaged Python-to-native proof with isolated synthetic grants."""
+    profile, source = home / "profile", home / ("a" * 64)
+    original, grant = recovery_fixture(profile, source)
+    context = {
+        "purpose": "managed_recovery",
+        "action_scope": "managed",
+        "use_keyring": False,
+        "attempt_id": source.name,
+        "source_configuration": {"LARK_MANAGED_SOURCE_DIR": str(source)},
+    }
+
+    def probe(user):
+        account = "feishu:cli_test:" + user
+        result = subprocess.run(
+            [sys.executable, str(plugin / "scripts/local_auth.py"), "health"],
+            env=dict(
+                env,
+                LARKSUITE_CLI_CONFIG_DIR=str(profile),
+                WEGENT_PLUGIN_AUTH_CONTEXT=json.dumps(
+                    dict(context, account_id=account)
+                ),
+            ),
+            capture_output=True,
+            timeout=30,
+        )
+        if b"synthetic-" in result.stdout + result.stderr:
+            raise ValueError("Recovery exposed a credential")
+        if (profile / "config.json").read_text() != original:
+            raise ValueError("Recovery modified the local profile")
+        proof = json.loads(result.stdout)
+        if result.returncode:
+            return proof["code"]
+        if (
+            proof["account_id"] != account
+            or proof["attempt_id"] != source.name
+            or not proof["oauth_ready"]
+            or proof["actionScope"] != "managed"
+        ):
+            raise ValueError("Invalid packaged account proof")
+        return proof["status"]
+
+    if probe("ou_local") != "plugin_auth_account_mismatch":
+        raise ValueError("Recovery did not enforce the requested account")
+    if probe("ou_new") != "ok":
+        raise ValueError("Recovery rejected the matching account")
+    grant.unlink()
+    if probe("ou_new") != "plugin_auth_account_unverified":
+        raise ValueError("Missing grant produced a recovery proof")
+    print("Packaged Lark proof passed: account mismatch, matching grant, missing grant")
+
+
 def verify_package(plugin):
     inventory = list((plugin / "scripts/native").glob("*/lark-account-auth.json"))
     expected = {
@@ -40,6 +125,7 @@ def verify_package(plugin):
             WEGENT_EXECUTOR_HOME=str(home / "executor"),
             PYTHONDONTWRITEBYTECODE="1",
         )
+        verify_recovery(plugin, home, env)
         # Exercise the packaged launcher and private channel with an invalid
         # business credential; never touch a real account or system keychain.
         with socket.socket() as listener:

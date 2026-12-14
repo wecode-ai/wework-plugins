@@ -33,10 +33,10 @@ def scope_request(arguments, bot_account):
     validate_scopes(arguments)
     if not bot_account:
         raise AuthError("plugin_auth_invalid_command")
-    path = native.receipt(bot_account).with_suffix(".scopes.json")
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(arguments))
-    temporary.replace(path)
+    with native.locked_scopes(bot_account) as path:
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(arguments))
+        temporary.replace(path)
 
 
 def identity(arguments):
@@ -90,7 +90,7 @@ def main(arguments):
         ):
             who, slug = "bot", "lark-app"
         account = value.get(who, "")
-        managed = account and native.receipt(account).exists()
+        managed = native.managed_user(account) if who == "user" else None
         if not managed:
             if arguments == ["--ready"]:
                 from local_auth import login_locked
@@ -103,7 +103,7 @@ def main(arguments):
             scope_request(arguments[2:], value.get("bot", ""))
             raise AuthError("plugin_auth_reconnect_required")
     sys.stdout.write(
-        run_account_command(ROOT, slug, business_args(arguments), account_id=account)
+        run_account_command(ROOT, slug, business_args(arguments), account_id=managed)
     )
     return 0
 

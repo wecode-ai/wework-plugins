@@ -16,6 +16,24 @@ func main() {
 	if len(args) < 1 {
 		os.Exit(1)
 	}
+	if directory := os.Getenv("LARK_MANAGED_SOURCE_DIR"); directory != "" {
+		login := len(args) >= 3 && args[0] == "local" && args[1] == "auth" && args[2] == "login"
+		probe := len(args) == 1 && args[0] == "recovery-account"
+		transfer := len(args) >= 2 && args[0] == "user" && (args[1] == "export" || args[1] == "detach")
+		if !(login || probe || transfer) || useAttempt(directory, login) != nil {
+			os.Exit(1)
+		}
+		if probe {
+			// The pinned login verifies the identity before saving the grant.
+			// Export verifies it again at the private transfer boundary.
+			account, err := sourceUser()
+			if err != nil {
+				os.Exit(1)
+			}
+			_ = json.NewEncoder(os.Stdout).Encode(map[string]string{"account_id": account.ID})
+			return
+		}
+	}
 	switch args[0] {
 	case "local":
 		os.Args = append([]string{"lark-cli"}, args[1:]...)

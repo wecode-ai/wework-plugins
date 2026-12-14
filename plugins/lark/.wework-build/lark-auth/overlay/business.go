@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/larksuite/cli/cmd"
+	"github.com/larksuite/cli/errs"
 	ext "github.com/larksuite/cli/extension/credential"
 	"github.com/larksuite/cli/internal/cmdutil"
 	"github.com/larksuite/cli/internal/core"
@@ -95,7 +96,15 @@ func runUser(ctx context.Context, c pluginauth.Credential, args []string) error 
 	if validate(c, false) != nil || c["refresh_token"] != nil || c["provider_private"] != nil {
 		return denied
 	}
-	return runCLI(ctx, c, args, text(c, "access_token"), false)
+	err := runCLI(ctx, c, args, text(c, "access_token"), false)
+	if err == rejectedUserToken {
+		// Serve reports a nonzero exit. Do not expose provider output or retry.
+		_ = json.NewEncoder(os.Stdout).Encode(map[string]string{
+			"status": "error", "code": "plugin_auth_reconnect_required",
+			"stage": "run", "credentialEffect": "none",
+		})
+	}
+	return err
 }
 func runBot(ctx context.Context, c pluginauth.Credential, args []string) error {
 	token, err := botToken(ctx, c)
@@ -109,8 +118,10 @@ func runCLI(ctx context.Context, c pluginauth.Credential, args []string, token s
 		return denied
 	}
 	if len(args) == 1 && args[0] == "account-status" {
-		if !bot && userInfo(ctx, c) != nil {
-			return denied
+		if !bot {
+			if err := userInfo(ctx, c); err != nil {
+				return err
+			}
 		}
 		return json.NewEncoder(os.Stdout).Encode(map[string]any{"status": "ok", "accountId": accountID(c, bot)})
 	}
@@ -135,7 +146,10 @@ func runCLI(ctx context.Context, c pluginauth.Credential, args []string, token s
 	var out, errOut limitedBuffer
 	root := cmd.Build(ctx, cmdutil.InvocationContext{}, cmd.WithIO(strings.NewReader(""), &out, &errOut), cmd.WithKeychain(noKeychain{}), cmd.WithoutPlugins(), cmd.HideProfile(true))
 	root.SetArgs(args)
-	if root.ExecuteContext(ctx) != nil {
+	if err := root.ExecuteContext(ctx); err != nil {
+		if problem, ok := errs.ProblemOf(err); ok && !bot && isTokenRejection(problem.Subtype) {
+			return rejectedUserToken
+		}
 		return denied
 	}
 	for _, secret := range []string{token, text(c, "password")} {

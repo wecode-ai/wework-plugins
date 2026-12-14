@@ -11,7 +11,12 @@ import tempfile
 import time
 from pathlib import Path
 
-from wegent_plugin_auth import AuthError, local_configuration
+from wegent_plugin_auth import (
+    AuthError,
+    authorization_context,
+    local_configuration,
+    managed_binding,
+)
 
 ROOT = Path(__file__).resolve().parent
 
@@ -22,10 +27,23 @@ def state_root():
     return path
 
 
+def locked(context=None):
+    # Local profiles share a system keychain. Isolated grants never address it.
+    root = Path(context["source_configuration"][SOURCE]) if context else state_root()
+    return _file_lock(root / "source.lock")
+
+
 @contextlib.contextmanager
-def locked():
-    # All profiles share one OS keychain namespace, including custom config dirs.
-    with (state_root() / "source.lock").open("a+b") as stream:
+def locked_scopes(bot):
+    # Never hold this lock during a browser flow or a business command.
+    request = receipt(bot).with_suffix(".scopes.json")
+    with _file_lock(request.with_suffix(".lock")):
+        yield request
+
+
+@contextlib.contextmanager
+def _file_lock(path):
+    with path.open("a+b") as stream:
         if stream.tell() == 0:
             stream.write(b"0")
             stream.flush()
@@ -56,7 +74,44 @@ def locked():
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
 
-def environment(source=True):
+SOURCE = "LARK_MANAGED_SOURCE_DIR"
+
+
+def recovery_context():
+    context = authorization_context()
+    if context.get("purpose") != "managed_recovery":
+        return None
+    settings = context.get("source_configuration", {})
+    if (
+        context.get("use_keyring") is not False
+        or context.get("action_scope") != "managed"
+        or set(settings) != {SOURCE}
+    ):
+        raise AuthError("plugin_auth_invalid_local_configuration")
+    directory = Path(settings[SOURCE])
+    if (
+        directory.name != context.get("attempt_id")
+        or directory.is_symlink()
+        or not directory.is_dir()
+    ):
+        raise AuthError("plugin_auth_invalid_local_configuration")
+    return context
+
+
+def managed_user(local_account, *, logout_target=None):
+    binding = managed_binding(ROOT.parent, "lark")
+    account = binding["account_id"] if binding is not None else logout_target
+    if account is not None:
+        parts = account.split(":")
+        if len(parts) != 3 or parts[0] not in {"feishu", "lark"} or not all(parts):
+            raise AuthError("plugin_auth_account_mismatch")
+        return account
+    if local_account and receipt(local_account).exists():
+        return local_account
+    return None
+
+
+def environment(source=True, *, recovery=False):
     allowed = {
         "HOME",
         "USERPROFILE",
@@ -75,13 +130,23 @@ def environment(source=True):
     }
     result = {key: value for key, value in os.environ.items() if key in allowed}
     settings = local_configuration()
+    selected = settings.pop(SOURCE, None)
     if set(settings) - {"LARKSUITE_CLI_CONFIG_DIR", "XDG_DATA_HOME"}:
         raise AuthError("plugin_auth_invalid_local_configuration")
     result.update(settings)
     result.update(
         LARKSUITE_CLI_NO_UPDATE_NOTIFIER="1", LARKSUITE_CLI_NO_SKILLS_NOTIFIER="1"
     )
-    if source:
+    context = recovery_context() if recovery else None
+    if context is not None:
+        directory = context["source_configuration"][SOURCE]
+        if selected is not None and selected != directory:
+            raise AuthError("plugin_auth_invalid_local_configuration")
+        result[SOURCE] = directory
+        result["WEGENT_LARK_STATE_DIR"] = directory
+    elif selected is not None:
+        raise AuthError("plugin_auth_invalid_local_configuration")
+    elif source:
         result["WEGENT_LARK_STATE_DIR"] = str(state_root())
     else:
         result.pop("LARKSUITE_CLI_CONFIG_DIR", None)
@@ -162,7 +227,11 @@ def invoke(arguments, *, capture=False, timeout=240):
     )
     return subprocess.run(
         [str(companion()), *arguments],
-        env=environment(source=source),
+        env=environment(
+            source=source,
+            recovery=arguments == ["recovery-account"]
+            or (source and arguments[0] == "user"),
+        ),
         capture_output=capture,
         timeout=timeout,
         check=False,
@@ -204,7 +273,9 @@ def require_idle_source():
 
 def adapter_main(identity, arguments):
     if arguments and arguments[0] in ("export", "detach"):
-        with locked():
-            require_idle_source()
+        context = recovery_context() if identity == "user" else None
+        with locked(context):
+            if context is None:
+                require_idle_source()
             return invoke([identity, *arguments]).returncode
     return invoke([identity, *arguments]).returncode

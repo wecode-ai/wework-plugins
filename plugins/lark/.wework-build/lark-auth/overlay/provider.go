@@ -12,13 +12,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/larksuite/cli/errs"
 	"github.com/larksuite/cli/internal/auth"
 	"github.com/larksuite/cli/internal/core"
+	"github.com/larksuite/cli/internal/errclass"
 	"github.com/larksuite/cli/internal/keychain"
 	pluginauth "github.com/larksuite/cli/internal/wegentpluginauth"
 )
 
 var denied = errors.New("plugin_auth_lark_denied")
+var rejectedUserToken = errors.New("plugin_auth_reconnect_required")
+
+func isTokenRejection(subtype errs.Subtype) bool {
+	return subtype == errs.SubtypeTokenExpired || subtype == errs.SubtypeTokenInvalid
+}
+
 var client = &http.Client{Timeout: 25 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return denied }}
 
 func text(c pluginauth.Credential, key string) string { value, _ := c[key].(string); return value }
@@ -82,6 +90,9 @@ func requestJSON(req *http.Request) (map[string]any, error) {
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 65537))
+	if req.URL.Path == auth.PathUserInfoV1 && response.StatusCode == http.StatusUnauthorized {
+		return nil, rejectedUserToken
+	}
 	if err != nil || len(body) > 65536 || response.StatusCode < 200 || response.StatusCode >= 300 {
 		return nil, denied
 	}
@@ -93,6 +104,11 @@ func requestJSON(req *http.Request) (map[string]any, error) {
 		return nil, denied
 	}
 	if code, ok := result["code"].(float64); ok && code != 0 {
+		if req.URL.Path == auth.PathUserInfoV1 && code == float64(int(code)) {
+			if meta, found := errclass.LookupCodeMeta(int(code)); found && isTokenRejection(meta.Subtype) {
+				return nil, rejectedUserToken
+			}
+		}
 		return nil, denied
 	}
 	return result, nil
@@ -107,13 +123,28 @@ func oauth(ctx context.Context, endpoint string, fields url.Values) (map[string]
 	return requestJSON(req)
 }
 func sourceConfig() (*core.CliConfig, error) {
-	cfg, err := core.RequireConfig(keychain.Default())
+	multi, err := core.LoadMultiAppConfig()
+	if err != nil {
+		return nil, denied
+	}
+	return appConfig(multi)
+}
+func appConfig(multi *core.MultiAppConfig) (*core.CliConfig, error) {
+	cfg, err := core.ResolveConfigFromMulti(multi, keychain.Default(), "")
 	if err != nil || (cfg.Brand != core.BrandFeishu && cfg.Brand != core.BrandLark) || !validString(cfg.AppID) || !validString(cfg.AppSecret) {
 		return nil, denied
 	}
 	return cfg, nil
 }
 func exportUser(ctx context.Context) (pluginauth.Account, error) {
+	account, err := sourceUser()
+	if err != nil || userInfo(ctx, account.Credential) != nil {
+		return pluginauth.Account{}, denied
+	}
+	return account, nil
+}
+
+func sourceUser() (pluginauth.Account, error) {
 	cfg, err := sourceConfig()
 	if err != nil {
 		return pluginauth.Account{}, err
@@ -123,7 +154,7 @@ func exportUser(ctx context.Context) (pluginauth.Account, error) {
 		return pluginauth.Account{}, denied
 	}
 	c := pluginauth.Credential{"brand": string(cfg.Brand), "app_id": cfg.AppID, "open_id": cfg.UserOpenId, "access_token": token.AccessToken, "refresh_token": token.RefreshToken, "expires_at": token.ExpiresAt / 1000, "refresh_expires_at": token.RefreshExpiresAt / 1000, "scope": token.Scope, "provider_private": map[string]any{"app_secret": cfg.AppSecret, "source_fingerprint": fingerprint(raw)}}
-	if validate(c, false) != nil || userInfo(ctx, c) != nil {
+	if validate(c, false) != nil {
 		return pluginauth.Account{}, denied
 	}
 	return pluginauth.Account{ID: accountID(c, false), Credential: c}, nil

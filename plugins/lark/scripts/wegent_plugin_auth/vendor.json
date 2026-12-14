@@ -1,13 +1,15 @@
 {
   "sdk": "wegent-plugin-auth-python",
-  "version": "0.7.1",
+  "version": "0.8.0+public.1",
   "protocolVersion": 1,
   "files": {
     "LICENSE": "e7e430d6f6693d9e1fe09961d873d7c8f6938bfd57746d60d18b895c62b15760",
-    "__init__.py": "b6ce9a286c0a06ecfe0652d5045e488eba98bcc2aad41f5ebd50e4b3aa28c98c",
-    "adapter.py": "c51549ca0e1503f6d714a52bdf6ddc265e4067aa8d4470e5c6c9077d10f5d8e6",
+    "__init__.py": "0a015994372ffd4f921ba9836aac234df4bbd68b4a1765ec9a1b969d0e5f493e",
+    "adapter.py": "a6cae4db987f4ab15892abcce853c3e0091acdf0147c14ea3fd4332cda69ef9c",
+    "authorization.py": "d99c4e16d1ab820e7cd8d01da03d3a7fb889d110db16042cc5e9bf2106798ad9",
     "configuration.py": "0bb293d2c82db21c5eb19a88cea884fa758700c4350e93baa238b87c5d5e08ae",
-    "runtime.py": "324fac2e9ede49376b7805e766ea9704064bf06b46e7a7d35c207a99bd208850",
-    "transport.py": "664e4a848c9fea879f729a967191c37d7ab02a0180c0f02bced4cd62c4199c34"
+    "diagnostics.py": "8cf805f1a1ae70d478c727f80afd724d610c27b5e73eb5098a5ff9c1d9e5aaa2",
+    "runtime.py": "0c3f796f0011eed3a88840545f92c476053fb0659f8308deb4439bc15900278d",
+    "transport.py": "32d050773d577681ce0369091bdeb126fadec5234b9ae92bf920242ad9246ac9"
   }
 }
