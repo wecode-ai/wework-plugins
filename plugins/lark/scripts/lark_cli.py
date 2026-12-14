@@ -90,7 +90,7 @@ def main(arguments):
         ):
             who, slug = "bot", "lark-app"
         account = value.get(who, "")
-        managed = account and native.receipt(account).exists()
+        managed = native.managed_user(account) if who == "user" else None
         if not managed:
             if arguments == ["--ready"]:
                 from local_auth import login_locked
@@ -103,7 +103,7 @@ def main(arguments):
             scope_request(arguments[2:], value.get("bot", ""))
             raise AuthError("plugin_auth_reconnect_required")
     sys.stdout.write(
-        run_account_command(ROOT, slug, business_args(arguments), account_id=account)
+        run_account_command(ROOT, slug, business_args(arguments), account_id=managed)
     )
     return 0
 

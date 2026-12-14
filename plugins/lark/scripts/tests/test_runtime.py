@@ -93,11 +93,85 @@ class RuntimeTests(unittest.TestCase):
             ), patch.object(native, "receipt", return_value=receipt), patch.object(
                 native, "invoke", side_effect=AssertionError("local token probe")
             ), patch.object(
-                local_auth, "run_account_command", return_value='{"status":"ok"}'
+                local_auth, "run_account_command", return_value='{"status":"ok","accountId":"account"}'
             ) as run:
-                self.assertEqual(local_auth.action("health"), "ok")
-                run.side_effect = AuthError("plugin_auth_device_not_granted")
-                self.assertEqual(local_auth.action("health"), "need_login")
+                self.assertEqual(local_auth.action("health")["managedState"], "ready")
+                run.side_effect = AuthError("plugin_auth_reconnect_required")
+                self.assertEqual(local_auth.action("health")["status"], "need_login")
+                for code in ("plugin_auth_device_not_granted", "plugin_auth_broker_unavailable"):
+                    run.side_effect = AuthError(code)
+                    with self.assertRaisesRegex(AuthError, code):
+                        local_auth.action("health")
+
+    def test_fresh_login_proof_is_bound_to_attempt_and_verified_account(self):
+        attempt = "a" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / attempt
+            source.mkdir()
+            context = {
+                "purpose": "managed_recovery", "action_scope": "managed",
+                "use_keyring": False, "attempt_id": attempt,
+                "source_configuration": {native.SOURCE: str(source)},
+                "account_id": "feishu:app:new",
+            }
+            receipt = Path(directory) / "receipt.json"
+            receipt.touch()
+            with (
+                patch.dict(os.environ, WEGENT_PLUGIN_AUTH_CONTEXT=json.dumps(context)),
+                patch.object(native, "locked", contextlib.nullcontext),
+                patch.object(native, "context", return_value={"user":"feishu:app:old", "bot":"feishu:app"}),
+                patch.object(native, "receipt", return_value=receipt),
+                patch.object(local_auth, "browser_flow") as browser,
+                patch.object(native, "invoke", return_value=subprocess.CompletedProcess(
+                    [], 0, b'{"account_id":"feishu:app:new"}'
+                )) as probe,
+            ):
+                self.assertEqual(native.environment(recovery=True)[native.SOURCE], str(source))
+                self.assertNotIn(native.SOURCE, native.environment(source=False))
+                self.assertEqual(local_auth.action("login"), {"status": "ok"})
+                browser.assert_called_once_with(["auth", "login", "--recommend", "--json"])
+                probe.assert_not_called()
+                result = local_auth.action("health")
+                self.assertEqual(result["attempt_id"], attempt)
+                self.assertEqual(result["account_id"], "feishu:app:new")
+                self.assertTrue(result["oauth_ready"])
+                self.assertEqual(result["actionScope"], "managed")
+                self.assertTrue(receipt.exists())
+                probe.return_value.stdout = b'{"account_id":"feishu:app:old"}'
+                with self.assertRaisesRegex(AuthError, "account_mismatch"):
+                    local_auth.action("health")
+                for invalid in (
+                    {"attempt_id": "b" * 64}, {"use_keyring": True},
+                    {"action_scope": "local"}, {"source_configuration": {}},
+                ):
+                    os.environ["WEGENT_PLUGIN_AUTH_CONTEXT"] = json.dumps({**context, **invalid})
+                    with self.assertRaisesRegex(AuthError, "invalid_local_configuration"):
+                        local_auth.action("login")
+                self.assertEqual(browser.call_count, 1)
+
+    def test_host_binding_routes_user_only_and_managed_logout_spares_local_login(self):
+        binding = {"account_id": "lark:app:managed", "connection_id": "connection"}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(native, "locked", contextlib.nullcontext),
+            patch.object(native, "context", return_value={"user": "lark:app:local"}),
+            patch.object(native, "receipt", return_value=Path(directory) / "receipt.json"),
+            patch.object(native, "managed_binding", return_value=binding),
+            patch.object(native, "invoke", return_value=subprocess.CompletedProcess([], 0)) as local,
+            patch.object(lark_cli, "run_account_command", return_value="") as run,
+            patch.dict(os.environ, WEGENT_PLUGIN_AUTH_MODE="local"),
+        ):
+            self.assertEqual(lark_cli.main(["docs", "--as", "user"]), 0)
+            self.assertEqual(run.call_args.kwargs["account_id"], binding["account_id"])
+            os.environ["WEGENT_PLUGIN_AUTH_CONTEXT"] = '{"action_scope":"managed"}'
+            self.assertEqual(local_auth.action("logout")["status"], "ok")
+            local.assert_not_called()
+            self.assertEqual(lark_cli.main(["docs", "--as", "bot"]), 0)
+            local.assert_called_once_with(["local", "docs", "--as", "bot"])
+            os.environ["WEGENT_PLUGIN_AUTH_CONTEXT"] = '{"action_scope":"local"}'
+            self.assertEqual(local_auth.action("logout")["status"], "ok")
+            local.assert_called_with(["local-clear"], capture=True)
+            run.assert_called_once()
 
     def test_cloud_process_only_sends_public_broker_request(self):
         for manifest_name in ("manifest.json", "manifest-v2.json"):
@@ -182,6 +256,18 @@ class RuntimeTests(unittest.TestCase):
             )
             try:
                 self.assertEqual(child.stdout.readline().rstrip(b"\r\n"), b"locked")
+                # A local login must not serialize independent recovery transfers.
+                source = home / ("d" * 64)
+                source.mkdir()
+                isolated = subprocess.run(
+                    [
+                        sys.executable, "-c",
+                        f"import sys;sys.path.insert(0,{str(SCRIPTS)!r});import native_runtime as n;\n"
+                        f"with n.locked({{'source_configuration':{{n.SOURCE:{str(source)!r}}}}}): print('independent')",
+                    ],
+                    env=env, capture_output=True, timeout=5, check=True,
+                )
+                self.assertEqual(isolated.stdout.strip(), b"independent")
                 probe = subprocess.Popen(
                     [
                         sys.executable,

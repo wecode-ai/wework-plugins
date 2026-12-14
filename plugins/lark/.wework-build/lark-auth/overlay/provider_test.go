@@ -287,3 +287,103 @@ func TestLocalLogoutPreservesOtherUsers(t *testing.T) {
 		t.Fatal("removed unrelated user")
 	}
 }
+
+// Reproduce an existing local login and a fresh grant for the same app and user.
+func TestRecoveryExportAndDetachNeverReadOrRemoveLocalUserToken(t *testing.T) {
+	keys, original := fixture(t)
+	local := os.Getenv("LARKSUITE_CLI_CONFIG_DIR")
+	t.Setenv("LARKSUITE_CLI_CONFIG_DIR", local)
+	dir := t.TempDir()
+	t.Setenv("WEGENT_LARK_STATE_DIR", dir)
+	originalConfig, err := core.LoadMultiAppConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalConfig.StrictMode = core.StrictModeBot
+	mode := core.StrictModeUser
+	originalConfig.Apps[0].StrictMode = &mode
+	if err := core.SaveMultiAppConfig(originalConfig); err != nil {
+		t.Fatal(err)
+	}
+	old := keys.values["cli_synthetic:ou_synthetic"]
+	if err := useAttempt(dir, true); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := core.LoadMultiAppConfig()
+	if err != nil || len(cfg.Apps) != 1 || len(cfg.Apps[0].Users) != 0 {
+		t.Fatal("inherited an existing user")
+	}
+	if cfg.StrictMode != core.StrictModeBot || cfg.Apps[0].StrictMode == nil || *cfg.Apps[0].StrictMode != mode {
+		t.Fatal("lost profile identity restrictions")
+	}
+	if token := auth.GetStoredToken("cli_synthetic", "ou_synthetic"); token != nil {
+		t.Fatal("attempt could read an existing user grant")
+	}
+	data, err := os.ReadFile(core.GetConfigPath())
+	if err != nil || strings.Contains(string(data), "synthetic-app-secret") {
+		t.Fatal("app secret copied to the attempt")
+	}
+	if _, err := exportUser(context.Background()); err == nil {
+		t.Fatal("accepted missing login")
+	}
+	var fresh auth.StoredUAToken
+	if err := json.Unmarshal([]byte(old), &fresh); err != nil {
+		t.Fatal(err)
+	}
+	fresh.RefreshToken = "fresh-grant"
+	if err := auth.SetStoredToken(&fresh); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Apps[0].Users = []core.AppUser{{UserOpenId: fresh.UserOpenId}}
+	if err := core.SaveMultiAppConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	// Reopen the same attempt from a new export invocation.
+	keychain.WegentAccess = keys
+	t.Setenv("LARKSUITE_CLI_CONFIG_DIR", local)
+	if err := useAttempt(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	probe, err := sourceUser()
+	if err != nil || probe.ID != accountID(original, false) {
+		t.Fatal("wrong attempt proof")
+	}
+	account, err := exportUser(context.Background())
+	if err != nil || account.ID != accountID(original, false) || account.Credential["refresh_token"] != "fresh-grant" {
+		t.Fatal("export did not use the verified grant")
+	}
+	id := strings.Repeat("c", 64)
+	for i := 0; i < 2; i++ {
+		if err := detach(context.Background(), id, account.Credential); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if keys.removes != 0 || keys.values["cli_synthetic:ou_synthetic"] != old || auth.GetStoredToken(fresh.AppId, fresh.UserOpenId) != nil {
+		t.Fatal("detached the wrong token")
+	}
+}
+
+func TestOnlyRejectedUserCredentialsRequestRecovery(t *testing.T) {
+	_, credential := fixture(t)
+	delete(credential, "provider_private")
+	delete(credential, "refresh_token")
+	for _, tc := range []struct {
+		status  int
+		code    int
+		recover bool
+	}{
+		{200, 99991677, true}, {200, 99991668, true}, {401, 0, true},
+		{403, 0, false}, {200, 99991676, false}, {503, 0, false},
+	} {
+		client.Transport = roundTrip(func(req *http.Request) (*http.Response, error) {
+			data, _ := json.Marshal(map[string]any{"code": tc.code})
+			resp := response(string(data))
+			resp.StatusCode = tc.status
+			return resp, nil
+		})
+		err := runUser(context.Background(), credential, []string{"account-status"})
+		if err == nil || (err == rejectedUserToken) != tc.recover {
+			t.Fatalf("unexpected classification for HTTP %d and provider code %d", tc.status, tc.code)
+		}
+	}
+}
