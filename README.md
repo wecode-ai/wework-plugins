@@ -50,7 +50,7 @@ PowerShell script and runs the native Windows authorization/exit-code tests on
 
 ## DingTalk builds
 
-DingTalk 0.3.7 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
+DingTalk 0.3.8 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
 all reviewed build inputs inside `.wework-build/` in that plugin directory.
 GitHub-to-internal-repository mirroring therefore retains everything needed by
 the existing MR, package, test and automatic-release pipeline. No separate

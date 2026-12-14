@@ -275,10 +275,15 @@ class VerificationStateTests(unittest.TestCase):
                 "accountId": "synthetic-corp:synthetic-user",
             }
             if credential.get("expires_at") == 1:
-                payload = {"error": "dingtalk_cloud_token_expired"}
+                payload = {
+                    "status": "error",
+                    "code": "plugin_auth_reconnect_required",
+                    "stage": "run",
+                    "credentialEffect": "none",
+                }
             return verify.subprocess.CompletedProcess(
                 [],
-                0 if accepted else 1,
+                0 if accepted and credential.get("expires_at") != 1 else 1,
                 json.dumps(payload if accepted else {}).encode(),
                 b"",
             )

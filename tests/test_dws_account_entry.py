@@ -173,6 +173,15 @@ class PublicEntryTests(unittest.TestCase):
             self.assertEqual(dws.main(["plugin-health"]), 1)
         local.assert_not_called()
 
+    def test_recovery_request_does_not_replay_a_write_or_fall_back_to_local_auth(self):
+        self.status = 400
+        self.reply = {"error": "plugin_auth_reconnect_required"}
+        result = self.invoke(["todo", "task", "create"])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), self.reply)
+        self.assertEqual(len(self.calls), 1)
+        self.assertFalse((self.home / ".dws").exists())
+
     def test_expired_cloud_snapshot_fails_without_replaying_business_command(self):
         self.reply = {"stdout": json.dumps({
             "success": False, "error": "dingtalk_cloud_token_expired"

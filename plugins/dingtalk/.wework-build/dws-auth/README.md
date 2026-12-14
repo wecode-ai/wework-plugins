@@ -20,8 +20,8 @@ sidebar_position: 1
 - 本机使用官方双层锁、刷新前持久化预检和刷新保存逻辑。刷新结果先保存到本机，
   与后续 Backend 上传成败无关；同步失败不删除凭据或标记 profile 失效。
 - 云端拒绝未知/私密字段和无效到期时间；剩余有效期不超过 30 秒时返回
-  `dingtalk_cloud_token_expired` 业务 JSON，不调用上游、不刷新、不回退本地。
-  公共包装器将此结果转换为非零退出码，辅助脚本不能把它当成成功。
+  `plugin_auth_reconnect_required` 并非零退出，支持恢复的宿主可向来源设备请求新快照。
+  不调用上游、不在云端刷新、不回放业务操作。
 - 业务通过官方 edition.Hooks 的只读内存 TokenProvider 执行，隔离本机配置和钥匙串。
   限制仍只支持官方 MCP OAuth；自定义 mcp_url 与 direct client secret 不支持同步。
 

@@ -35,7 +35,7 @@ WeWork 在线时通过私有通道同步短期访问凭据，云端只使用快�
 用户在聊天中粘贴 Token，禁止读取、打印或上传本机 DWS 凭据文件。
 
 云端准备检查不会登录或下载安装原版 DWS。遇到
-`dingtalk_cloud_token_expired`，说明云端快照已到期，不代表本地退出登录；
+`plugin_auth_reconnect_required` 或旧版 `dingtalk_cloud_token_expired`，说明云端快照已到期，不代表本地退出登录；
 请用户打开本地 WeWork，保持 executor 和网络在线，等待后台刷新同步，通常至少需要约一分钟。
 遇到 `plugin_auth_broker_unavailable`，报告云端执行环境未就绪，不要求重新扫码，
 不读取本机凭据补发，也不自动在本地重放业务写操作。
