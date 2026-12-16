@@ -94,6 +94,7 @@ class PackageTests(unittest.TestCase):
         metadata = {
             "target": target,
             "nativeProtocolVersion": 1,
+            "capabilities": ["download-source-image"],
             "binarySha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         }
         binary.with_name(binary.name + ".json").write_text(json.dumps(metadata))
@@ -238,6 +239,32 @@ class PackageTests(unittest.TestCase):
         binary.write_bytes(b"changed binary")
         with self.assertRaisesRegex(ValueError, "provenance mismatch"):
             verify.verify_artifacts(self.plugin, ("linux/amd64",))
+
+    def test_source_image_capability_must_match_on_every_target(self):
+        for target in package.TARGETS:
+            system, arch = target.split("/")
+            directory = self.plugin / "scripts/native" / f"{system}-{arch}"
+            self.fake_build(
+                ["--output", str(directory / "dws-account-auth")],
+                env={"GOOS": system, "GOARCH": arch},
+            )
+        verify.verify_artifacts(self.plugin, package.TARGETS)
+        path = self.plugin / "scripts/native/windows-amd64/dws-account-auth.exe.json"
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+        metadata.pop("capabilities")
+        for attributes in (
+            {},
+            {"capabilities": []},
+            {"capabilities": "download-source-image"},
+            {"capabilities": ["download-media"]},
+            {"capabilities": ["download-source-image", "unexpected"]},
+        ):
+            with self.subTest(attributes=attributes):
+                path.write_text(
+                    json.dumps({**metadata, **attributes}), encoding="utf-8"
+                )
+                with self.assertRaisesRegex(ValueError, "provenance mismatch"):
+                    verify.verify_artifacts(self.plugin, package.TARGETS)
 
 
 class EntryTests(unittest.TestCase):

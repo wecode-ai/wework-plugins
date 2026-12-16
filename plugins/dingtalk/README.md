@@ -3,6 +3,10 @@
 该插件将 DingTalk Workspace CLI 的完整 DWS 单体技能资料适配为
 Wegent/WeWork 可发布的 Codex 插件。
 
+0.3.9 支持通过 WeWork 托管的钉钉连接读取聊天原图。需要配套的执行器支持
+`dingtalk-access` 下载原图。WeWork 1.3.1 原版执行器只允许旧连接 `dingtalk`
+执行此操作，单独升级插件或本机 DWS 无法解除这一限制。现有登录方式和账号标识保持不变。
+
 0.3.8 云端快照到期或剩余有效期不超过 30 秒时，通知支持恢复的宿主向来源设备请求同步。
 不传输刷新令牌，不自动重试原操作。本机 DWS 登录和刷新方式保持不变。
 
@@ -11,7 +15,7 @@ Wegent/WeWork 可发布的 Codex 插件。
 
 ## 运行方式
 
-- 插件不配置 Wegent Backend Connector，也不把用户 Token 存到服务端。
+- 本机 DWS 保管刷新凭据，WeWork 通过 `dingtalk-access` 向云端同步短期访问凭据。
 - 首次使用时，Skill 通过 `scripts/ensure-dws-ready.*` 检查本机 CLI。
 - 如果 PATH 中没有可用的 `dws`，脚本会把经过 SHA-256 校验的官方
   DWS CLI 1.0.58 安装到当前用户目录：
@@ -32,8 +36,8 @@ Wegent/WeWork 可发布的 Codex 插件。
 - Windows PowerShell 5.1 下所有原生命令统一通过兼容边界执行：正常写入 stderr
   的授权进度不会触发终止错误，最终结果始终以原生退出码判定。
 
-发布包没有内置任何用户凭据或平台专用二进制。下载地址和 SHA-256 来自
-官方 DWS CLI 1.0.58 GitHub Release。
+发布包内置各平台的原生账号适配器，不含用户凭据。本机 CLI 的下载地址和 SHA-256
+来自官方 DWS CLI 1.0.58 GitHub Release。
 
 ## 本地验证
 

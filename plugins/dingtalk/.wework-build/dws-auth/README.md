@@ -29,6 +29,16 @@ sidebar_position: 1
 本机导出。令牌不放进 stdout、命令行参数、普通环境变量或聊天上下文。
 后台同步周期由 WeWork 0.5.4 控制，同一连接约 60 秒冷却，不承诺即时同步。
 
+## 托管连接读取原图（0.3.9）
+
+五个平台的原生适配器元数据都必须包含 `"capabilities": ["download-source-image"]`。
+执行器选定账号后，通过 `dingtalk-access` 调用该命令。适配器在临时目录下载图片，
+只返回 `imageBase64`，不接受调用方指定的输出路径。支持 PNG、JPEG、GIF 和 WebP，
+单张上限 8 MiB。
+
+配套执行器须允许 `dingtalk-access` 执行此命令。WeWork 1.3.1 原版执行器只允许
+旧标识 `dingtalk`。升级时保留现有连接标识和 bearer 凭据定义，以复用原账号授权。
+
 ## 构建与验证
 
 从本仓库根目录运行：

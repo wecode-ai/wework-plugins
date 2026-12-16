@@ -50,7 +50,7 @@ PowerShell script and runs the native Windows authorization/exit-code tests on
 
 ## DingTalk builds
 
-DingTalk 0.3.8 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
+DingTalk 0.3.9 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
 all reviewed build inputs inside `.wework-build/` in that plugin directory.
 GitHub-to-internal-repository mirroring therefore retains everything needed by
 the existing MR, package, test and automatic-release pipeline. No separate
@@ -68,6 +68,12 @@ The builder prepares pinned Go tools, preserves reviewed source, builds five nat
 targets and exercises the private adapter. The ordinary official publishing command
 automatically runs this build; GitLab tests and releases the same resulting ZIP.
 The GitHub workflow remains an additional cross-platform build check.
+
+0.3.9 adds `download-source-image` to all five native adapters. Reading original
+chat images through a managed connection requires a WeWork executor that accepts
+this command for `dingtalk-access`. The stock WeWork 1.3.1 executor accepts it
+only for the legacy `dingtalk` connector. The plugin keeps its existing bearer
+snapshot and DWS 1.0.58.
 
 0.3.7 fixes Windows script loading when the executor supplies a `\\?\` plugin
 path. Authorization, installation, and command wrappers use `$PSScriptRoot` and

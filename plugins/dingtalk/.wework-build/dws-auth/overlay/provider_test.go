@@ -75,7 +75,7 @@ func TestExpiredCloudSnapshotNeverTouchesNetworkOrLocalState(t *testing.T) {
 	})
 	defer func() { http.DefaultTransport = original }()
 	for _, expiry := range []int64{time.Now().Add(-time.Minute).Unix(), time.Now().Add(20 * time.Second).Unix()} {
-		for _, args := range [][]string{{"account-status"}, {"todo", "task", "get", "--task-id", "synthetic"}} {
+		for _, args := range [][]string{{"account-status"}, {"todo", "task", "get", "--task-id", "synthetic"}, sourceImageTestArguments()} {
 			value := fixture()
 			value["expires_at"] = expiry
 			var runErr error
