@@ -30,6 +30,9 @@ func export(ctx context.Context) (pluginauth.Account, error) {
 }
 
 func allowed(arguments []string) bool {
+	if len(arguments) != 0 && arguments[0] == downloadSourceImage {
+		return sourceImageArguments(arguments[1:]) != nil
+	}
 	if len(arguments) == 1 && arguments[0] == "account-status" {
 		return true
 	}
@@ -191,18 +194,25 @@ func run(ctx context.Context, credential pluginauth.Credential, arguments []stri
 		return json.NewEncoder(os.Stdout).Encode(map[string]any{"authenticated": true, "accountId": token.CorpID + ":" + token.UserID})
 	}
 	// Its private auth store hooks never read/write the platform Keychain.
-	return withMemory(token, func(string) error {
-		output, err := capture(func() int {
-			original := os.Args
-			os.Args = append([]string{"dws"}, arguments...)
-			defer func() { os.Args = original }()
-			return app.Execute()
-		})
+	return withMemory(token, func(directory string) error {
+		if arguments[0] == downloadSourceImage {
+			return runSourceImage(ctx, directory, sourceImageArguments(arguments[1:]), token.AccessToken)
+		}
+		output, err := executeCLI(arguments)
 		if err != nil || bytes.Contains(output, []byte(token.AccessToken)) {
 			return denied
 		}
 		_, err = os.Stdout.Write(output)
 		return err
+	})
+}
+
+func executeCLI(arguments []string) ([]byte, error) {
+	return capture(func() int {
+		original := os.Args
+		os.Args = append([]string{"dws"}, arguments...)
+		defer func() { os.Args = original }()
+		return app.Execute()
 	})
 }
 
