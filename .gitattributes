@@ -1,0 +1,3 @@
+# Preserve byte-level provenance and vendored SDK hashes on Windows checkouts.
+plugins/wework-figma/** text=auto eol=lf
+plugins/wework-figma/assets/*.png -text
