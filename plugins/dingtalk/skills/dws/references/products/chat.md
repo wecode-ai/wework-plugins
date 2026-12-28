@@ -909,30 +909,17 @@ Flags:
   - 翻页：hasMore=true 时，用返回的 nextCursor 作为下次 --cursor
 ```
 
-### download-media (下载消息资源)
+### +messages-resource-download
 
-#### 下载消息中的资源（图片/视频/语音等）到本地
+需要查看图片、视频或语音时，沿用读取消息的账号。独立图片和富文本中的每张图片各有自己的 `mediaId`，只下载需要的资源。
 
-下载聊天消息中的图片、视频、语音等资源到本地文件。流程：先获取下载 URL，再 HTTP GET 下载。
+```text
+dws chat +messages-resource-download --type mediaId --resource-id <mediaId> --message-id <openMessageId> --open-conversation-id <openConversationId> --format json
 ```
-Usage:
-  dws chat message download-media [flags]
-Example:
-  dws chat message download-media --type mediaId --resource-id <mediaId> --message-id <openMessageId> --open-conversation-id <openConversationId> --output ./downloads/
-  dws chat message download-media --type mediaId --resource-id <mediaId> --message-id <openMessageId> --open-conversation-id <openConversationId> --output ./photo.jpg
-Flags:
-      --type string                  资源类型: mediaId (必填)
-      --resource-id string           资源 ID，mediaId 类型时为消息中的 mediaId 值 (必填)
-      --message-id string            消息 openMessageId (必填)
-      --open-conversation-id string  会话 openConversationId (必填)
-      --output string                本地保存路径，文件或目录 (必填)
 
-注意:
-  - resource-id 从 `dws chat message list` 返回的消息内容中获取 mediaId
-  - message-id 从 `dws chat message list` 返回的 openMessageId
-  - open-conversation-id 从 `dws chat search` 获取 openConversationId
-  - --output 如果指定目录，文件名会从下载 URL 中自动推断
-```
+- 优先使用目标 `resourceRefs[]` 的 `download.arguments` 中的 `resource-id`、`message-id` 和 `open-conversation-id`。若缺字段，从资源所属消息补齐。引用或转发中的图片使用原消息的标识，不能套用外层消息 ID。
+- 云端不要传 `--output` 或 `-o`。下载默认写入当前工作目录，成功后根据 `localPath` 打开文件，`sizeBytes` 为文件大小。默认不覆盖同名文件。不要输出签名链接或请求头。
+- 本机如需指定文件名，可加 `--output ./photo.png`。仅支持旧版 DWS 的本机可继续使用 `dws chat message download-media` 和原有的 `--output` 参数。
 
 #### 资源链接形态分流 — 按 content 里的链接 host 选下载方式
 
@@ -940,7 +927,7 @@ Flags:
 
 | `content` 里的形态 | 资源性质 | 下载方式 |
 |---|---|---|
-| `mediaId=...`（图片 / 视频 / 语音，扩展名任意） | 钉钉消息媒体；**host 不唯一**：`down.dingtalk.com/media`（公开直链）或 `*.trans.dingtalk.com/...?Expires=&Signature=`（签名 + 会过期） | 使用 `dws chat message download-media`（内部取最新下载 URL，不受过期影响，需 `--message-id` + `--open-conversation-id`）；签名/过期链不要用外部下载命令，过期会 403 |
+| `mediaId=...`（图片 / 视频 / 语音，扩展名任意） | 钉钉消息媒体，临时签名地址会过期 | 使用上面的 `dws chat +messages-resource-download` 获取资源，保留消息和会话标识 |
 | `[文件] xxx fileId: <fileId>`（钉盘文件） | 钉盘临时签名链接 | `dws drive download --node <fileId> --output <路径>`（裸 curl 不通用，需签名头） |
 | `https://alidocs.dingtalk.com/i/nodes/<nodeId>`（钉钉文档 / .adoc / 视频 .mov 等节点） | 文档 / 钉盘节点 | 读内容用 `dws doc`，下文件用 `dws drive download`（裸 curl 只得 HTML 预览页） |
 

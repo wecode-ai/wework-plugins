@@ -10,7 +10,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
+	"net/url"
+	"os"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -53,7 +54,35 @@ func TestSourceImageArgumentsExcludeUnscopedSwitches(t *testing.T) {
 	}
 }
 
-func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
+// Route signed fixture URLs to a real TLS server without changing the host
+// seen by the download policy or allowing an external network request.
+func routeImageFixture(t *testing.T, server *httptest.Server) {
+	t.Helper()
+	target, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	transport := server.Client().Transport
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "bucket.oss-cn-hangzhou.aliyuncs.com" {
+			if r.URL.Scheme != "https" {
+				t.Fatal("signed request sent without TLS")
+			}
+			r = r.Clone(r.Context())
+			r.URL.Host = target.Host
+		} else if r.URL.Hostname() != "127.0.0.1" {
+			t.Errorf("unexpected network destination %q", r.URL.Host)
+			return nil, denied
+		}
+		return transport.RoundTrip(r)
+	})
+}
+
+func runImageDownload(t *testing.T, arguments []string) ([]byte, []byte) {
+	t.Helper()
+	t.Chdir(t.TempDir())
 	var expected bytes.Buffer
 	if err := png.Encode(&expected, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
 		t.Fatal(err)
@@ -61,15 +90,16 @@ func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
 	var downloads atomic.Int32
 	mediaServer := httptest.NewTLSServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		downloads.Add(1)
+		if request.URL.RequestURI() != "/a%2Fb/image.png?Signature=a%2Bb%3D&Expires=123" {
+			t.Error("signed object path or query changed")
+		}
 		if request.Header.Get("X-Fixture-Download") != "signed" || request.Header.Get("Authorization") != "" {
 			t.Error("download did not use only its signed headers")
 		}
 		response.Write(expected.Bytes())
 	}))
 	defer mediaServer.Close()
-	priorTransport := http.DefaultTransport
-	http.DefaultTransport = mediaServer.Client().Transport
-	defer func() { http.DefaultTransport = priorTransport }()
+	routeImageFixture(t, mediaServer)
 
 	t.Setenv("DWS_ALLOW_HTTP_ENDPOINTS", "1")
 	t.Setenv("DWS_TRUSTED_DOMAINS", "127.0.0.1")
@@ -104,7 +134,7 @@ func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
 				t.Errorf("download lost its message binding: %+v", rpc.Params)
 			}
 			info, _ := json.Marshal(map[string]any{
-				"resourceUrl": mediaServer.URL + "/signed-image",
+				"resourceUrl": "http://bucket.oss-cn-hangzhou.aliyuncs.com/a%2Fb/image.png?Signature=a%2Bb%3D&Expires=123",
 				"headers":     map[string]string{"X-Fixture-Download": "signed"},
 			})
 			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": string(info)}}}
@@ -128,11 +158,8 @@ func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
 	}
 	edition.Override(&hooks)
 	defer edition.Override(original)
-	credential := fixture()
-
-	// Unlike the ordinary CLI capture, the native image response has its own size budget.
 	output, err := capture(func() int {
-		if err := run(context.Background(), credential, sourceImageTestArguments()); err != nil {
+		if err := run(context.Background(), fixture(), arguments); err != nil {
 			return 1
 		}
 		return 0
@@ -140,26 +167,74 @@ func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal("upstream image download failed")
 	}
+	if calls.Load() != 1 || downloads.Load() != 1 {
+		t.Fatalf("MCP calls = %d, downloads = %d", calls.Load(), downloads.Load())
+	}
+	return output, expected.Bytes()
+}
+
+func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
+	output, expected := runImageDownload(t, sourceImageTestArguments())
 	var response struct {
 		ImageBase64 []byte
 	}
 	decoder := json.NewDecoder(bytes.NewReader(output))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&response); err != nil || decoder.Decode(new(any)) != io.EOF || !bytes.Equal(response.ImageBase64, expected.Bytes()) {
+	if err := decoder.Decode(&response); err != nil || decoder.Decode(new(any)) != io.EOF || !bytes.Equal(response.ImageBase64, expected) {
 		t.Fatal("adapter did not return only the image bytes")
 	}
-	if calls.Load() != 1 || downloads.Load() != 1 {
-		t.Fatalf("MCP calls = %d, downloads = %d", calls.Load(), downloads.Load())
+}
+
+func TestCloudMessageResourceDownload(t *testing.T) {
+	args := []string{"chat", "+messages-resource-download", "--type", "mediaId",
+		"--resource-id", "resource-fixture", "--message-id", "message-fixture",
+		"--open-conversation-id", "conversation-fixture", "--format", "json"}
+	if allowed(append(slices.Clone(args), "--output", "./caller.png")) {
+		t.Fatal("business downloads must not accept a caller-controlled output path")
+	}
+	output, expected := runImageDownload(t, args)
+	var response struct {
+		LocalPath string
+		SizeBytes int
+	}
+	if json.Unmarshal(output, &response) != nil || response.LocalPath != "image.png" || response.SizeBytes != len(expected) {
+		t.Fatal("missing relative file path or incorrect image size")
+	}
+	if bytes.Contains(output, []byte("Signature")) || bytes.Contains(output, []byte("X-Fixture-Download")) {
+		t.Fatal("business result exposed signed download details")
+	}
+	if data, err := os.ReadFile(response.LocalPath); err != nil || !bytes.Equal(data, expected) {
+		t.Fatal("downloaded image does not match the message resource")
+	}
+}
+
+func TestSourceImageRejectsUnsafeOrigins(t *testing.T) {
+	original := http.DefaultTransport
+	defer func() { http.DefaultTransport = original }()
+	http.DefaultTransport = roundTrip(func(*http.Request) (*http.Response, error) {
+		t.Error("unsafe origin reached the network")
+		return nil, denied
+	})
+	for _, endpoint := range []string{
+		"http://example.com", "http://oss-cn-hangzhou.aliyuncs.com.example.com",
+		"http://bucket.oss-cn-hangzhou-internal.aliyuncs.com", "http://user@oss.aliyuncs.com",
+		"http://oss.aliyuncs.com:80", "https://example.com",
+	} {
+		if _, err := downloadSourceImageBytes(context.Background(), endpoint, nil); err == nil {
+			t.Errorf("accepted unsafe origin %q", endpoint)
+		}
 	}
 }
 
 func TestSourceImageRejectsOversizeAndCrossOriginDownload(t *testing.T) {
 	var redirected atomic.Bool
+	var requests atomic.Int32
 	redirectTarget := httptest.NewTLSServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		redirected.Store(true)
 	}))
 	defer redirectTarget.Close()
 	server := httptest.NewTLSServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		requests.Add(1)
 		if request.URL.Path == "/redirect" {
 			http.Redirect(response, request, redirectTarget.URL, http.StatusFound)
 			return
@@ -169,13 +244,15 @@ func TestSourceImageRejectsOversizeAndCrossOriginDownload(t *testing.T) {
 		response.Write(bytes.Repeat([]byte{'x'}, maxSourceImageBytes+2))
 	}))
 	defer server.Close()
-	original := http.DefaultTransport
-	http.DefaultTransport = server.Client().Transport
-	defer func() { http.DefaultTransport = original }()
-	for _, endpoint := range []string{server.URL + "/large", server.URL + "/redirect"} {
-		if err := downloadImageFile(context.Background(), endpoint, nil, filepath.Join(t.TempDir(), "image")); err == nil {
+	routeImageFixture(t, server)
+	const origin = "https://bucket.oss-cn-hangzhou.aliyuncs.com"
+	for _, endpoint := range []string{origin + "/large", origin + "/redirect"} {
+		if _, err := downloadSourceImageBytes(context.Background(), endpoint, nil); err == nil {
 			t.Fatalf("accepted unsafe download %s", endpoint)
 		}
+	}
+	if requests.Load() != 2 {
+		t.Fatal("both download checks must reach the fixture")
 	}
 	if redirected.Load() {
 		t.Fatal("cross-origin redirect received request")

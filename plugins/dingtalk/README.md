@@ -3,6 +3,10 @@
 该插件将 DingTalk Workspace CLI 的完整 DWS 单体技能资料适配为
 Wegent/WeWork 可发布的 Codex 插件。
 
+0.3.10 云端通过 `chat +messages-resource-download` 下载聊天图片，默认保存在
+当前工作目录，返回 `localPath` 和 `sizeBytes`。托管连接读取原图时，复用 DWS
+的地址校验，在请求前将受信任的公网 OSS 签名地址升级到 HTTPS。已有账号无需重新授权。
+
 0.3.9 支持通过 WeWork 托管的钉钉连接读取聊天原图。需要配套的执行器支持
 `dingtalk-access` 下载原图。WeWork 1.3.1 原版执行器只允许旧连接 `dingtalk`
 执行此操作，单独升级插件或本机 DWS 无法解除这一限制。现有登录方式和账号标识保持不变。

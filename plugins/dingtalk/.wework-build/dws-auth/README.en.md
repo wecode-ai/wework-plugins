@@ -5,9 +5,12 @@ sidebar_position: 1
 # DWS account authentication adapter
 
 > The exclusive OAuth transfer instructions below apply to the legacy adapter.
-> For 0.3.9, use the [plugin build instructions](README.md) and keep the
+> For 0.3.10, use the [plugin build instructions](README.md) and keep the
 > `dingtalk-access` bearer connector. Managed image downloads require an executor
-> that accepts `download-source-image` for this connector.
+> that accepts `download-source-image` for this connector. The adapter uses the
+> DWS resource URL policy, upgrades public OSS links to HTTPS and checks images
+> in memory with an 8 MiB limit. Ordinary cloud commands use
+> `chat +messages-resource-download` without an output flag.
 
 The installed package declares source directories `DWS_CONFIG_DIR` and
 `DWS_KEYCHAIN_DIR`, plus the public `DWS_DISABLE_KEYCHAIN=1` switch, through
