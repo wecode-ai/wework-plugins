@@ -119,6 +119,7 @@ func downloadSourceImageBytes(ctx context.Context, endpoint string, headers map[
 	client := &http.Client{
 		Timeout: 30 * time.Second,
 		CheckRedirect: func(redirect *http.Request, via []*http.Request) error {
+			redirect.Header.Del("Referer")
 			if len(via) >= 10 || redirect.URL.Scheme != request.URL.Scheme || !strings.EqualFold(redirect.URL.Host, request.URL.Host) || redirect.URL.User != nil {
 				return denied
 			}

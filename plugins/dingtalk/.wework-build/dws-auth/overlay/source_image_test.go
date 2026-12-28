@@ -16,8 +16,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/edition"
 )
 
 func sourceImageTestArguments() []string {
@@ -67,7 +65,7 @@ func routeImageFixture(t *testing.T, server *httptest.Server) {
 	t.Cleanup(func() { http.DefaultTransport = original })
 	transport := server.Client().Transport
 	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host == "bucket.oss-cn-hangzhou.aliyuncs.com" {
+		if r.URL.Host == "bucket.oss-cn-hangzhou.aliyuncs.com" || r.URL.Host == "download.dingtalk.com" {
 			if r.URL.Scheme != "https" {
 				t.Fatal("signed request sent without TLS")
 			}
@@ -75,6 +73,7 @@ func routeImageFixture(t *testing.T, server *httptest.Server) {
 				t.Error("download deadline leaves no time for cleanup before host termination")
 			}
 			r = r.Clone(r.Context())
+			r.Host = r.URL.Host
 			r.URL.Host = target.Host
 		} else if r.URL.Hostname() != "127.0.0.1" {
 			t.Errorf("unexpected network destination %q", r.URL.Host)
@@ -83,6 +82,8 @@ func routeImageFixture(t *testing.T, server *httptest.Server) {
 		return transport.RoundTrip(r)
 	})
 }
+
+const signedImageURL = "http://bucket.oss-cn-hangzhou.aliyuncs.com/a%2Fb/image.png?Signature=a%2Bb%3D&Expires=123"
 
 func runImageDownload(t *testing.T, arguments []string, interrupt bool) ([]byte, []byte) {
 	t.Helper()
@@ -109,9 +110,19 @@ func runImageDownload(t *testing.T, arguments []string, interrupt bool) ([]byte,
 	}))
 	defer mediaServer.Close()
 	routeImageFixture(t, mediaServer)
+	calls := serveImageMCP(t, signedImageURL, map[string]string{"X-Fixture-Download": "signed"})
+	output, err := executeImageFixture(arguments)
+	if (err != nil) != interrupt {
+		t.Fatalf("unexpected image download result: interrupted=%v err=%v", interrupt, err)
+	}
+	if calls.Load() != 1 || downloads.Load() != 1 {
+		t.Fatalf("MCP calls = %d, downloads = %d", calls.Load(), downloads.Load())
+	}
+	return output, expected.Bytes()
+}
 
-	t.Setenv("DWS_ALLOW_HTTP_ENDPOINTS", "1")
-	t.Setenv("DWS_TRUSTED_DOMAINS", "127.0.0.1")
+func serveImageMCP(t *testing.T, address string, headers map[string]string) *atomic.Int32 {
+	t.Helper()
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		var rpc struct {
@@ -143,8 +154,8 @@ func runImageDownload(t *testing.T, arguments []string, interrupt bool) ([]byte,
 				t.Errorf("download lost its message binding: %+v", rpc.Params)
 			}
 			info, _ := json.Marshal(map[string]any{
-				"resourceUrl": "http://bucket.oss-cn-hangzhou.aliyuncs.com/a%2Fb/image.png?Signature=a%2Bb%3D&Expires=123",
-				"headers":     map[string]string{"X-Fixture-Download": "signed"},
+				"resourceUrl": address,
+				"headers":     headers,
 			})
 			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": string(info)}}}
 		default:
@@ -154,32 +165,17 @@ func runImageDownload(t *testing.T, arguments []string, interrupt bool) ([]byte,
 		}
 		json.NewEncoder(response).Encode(map[string]any{"jsonrpc": "2.0", "id": rpc.ID, "result": result})
 	}))
-	defer server.Close()
+	routeSyntheticMCP(t, server)
+	return &calls
+}
 
-	original := edition.Get()
-	hooks := *original
-	hooks.StaticServers = func() []edition.ServerInfo {
-		servers := original.StaticServers()
-		for index := range servers {
-			servers[index].Endpoint = server.URL
-		}
-		return servers
-	}
-	edition.Override(&hooks)
-	defer edition.Override(original)
-	output, err := capture(func() int {
+func executeImageFixture(arguments []string) ([]byte, error) {
+	return capture(func() int {
 		if err := run(context.Background(), fixture(), arguments); err != nil {
 			return 1
 		}
 		return 0
 	})
-	if (err != nil) != interrupt {
-		t.Fatalf("unexpected image download result: interrupted=%v err=%v", interrupt, err)
-	}
-	if calls.Load() != 1 || downloads.Load() != 1 {
-		t.Fatalf("MCP calls = %d, downloads = %d", calls.Load(), downloads.Load())
-	}
-	return output, expected.Bytes()
 }
 
 func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
@@ -228,6 +224,76 @@ func TestInterruptedCloudMessageDownloadCleansWorkspace(t *testing.T) {
 	}
 }
 
+func TestCloudMessageRedirectsConfineSignedHeaders(t *testing.T) {
+	t.Chdir(t.TempDir())
+	headers := map[string]string{"Authorization": "Bearer media-fixture", "X-Fixture-Download": "signed"}
+	calls := serveImageMCP(t, signedImageURL, headers)
+	var hops atomic.Int32
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hops.Add(1)
+		if r.URL.Path == "/a/b/image.png" {
+			if r.URL.Query().Get("Signature") == "" || r.Header.Get("Authorization") != headers["Authorization"] || r.Header.Get("X-Fixture-Download") != "signed" {
+				t.Error("initial request is missing its signed query or headers")
+			}
+			http.Redirect(w, r, "https://download.dingtalk.com/next", http.StatusFound)
+			return
+		}
+		if r.Host != "download.dingtalk.com" || r.URL.RawQuery != "" {
+			t.Errorf("unexpected host or query on %s", r.URL.Path)
+		}
+		for _, name := range []string{"Referer", "Authorization", "X-Fixture-Download"} {
+			if r.Header.Get(name) != "" {
+				t.Errorf("leaked %s on %s", name, r.URL.Path)
+			}
+		}
+		if r.URL.Path == "/next" {
+			http.Redirect(w, r, "/final", http.StatusFound)
+			return
+		}
+		io.WriteString(w, "fixture")
+	}))
+	defer server.Close()
+	routeImageFixture(t, server)
+	if _, err := executeImageFixture(cloudImageArguments()); err != nil || calls.Load() != 1 || hops.Load() != 3 {
+		t.Fatalf("download failed: %v, MCP calls = %d, TLS requests = %d", err, calls.Load(), hops.Load())
+	}
+}
+
+func TestCloudMessageDownloadPreservesExistingFile(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("image.png", []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	calls := serveImageMCP(t, signedImageURL, nil)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("existing destination reached media download")
+		io.WriteString(w, "replacement")
+	}))
+	defer server.Close()
+	routeImageFixture(t, server)
+	for _, flag := range []string{"--overwrite", "--overwrite=true", ""} {
+		args := cloudImageArguments()
+		if flag != "" {
+			args = append(args, flag)
+		}
+		if _, err := executeImageFixture(args); err == nil {
+			t.Errorf("accepted existing destination with flag %q", flag)
+		}
+		if flag != "" && calls.Load() != 0 {
+			t.Errorf("flag %q reached MCP", flag)
+		}
+		if data, err := os.ReadFile("image.png"); err != nil || string(data) != "original" {
+			t.Errorf("existing file changed with flag %q", flag)
+		}
+		if files, err := os.ReadDir("."); err != nil || len(files) != 1 {
+			t.Fatalf("unexpected workspace contents: %v, %v", files, err)
+		}
+	}
+	if calls.Load() != 1 {
+		t.Errorf("expected one lookup for the default download, got %d", calls.Load())
+	}
+}
+
 func TestSourceImageRejectsUnsafeOrigins(t *testing.T) {
 	original := http.DefaultTransport
 	defer func() { http.DefaultTransport = original }()
@@ -238,6 +304,9 @@ func TestSourceImageRejectsUnsafeOrigins(t *testing.T) {
 	for _, endpoint := range []string{
 		"http://example.com", "http://oss-cn-hangzhou.aliyuncs.com.example.com",
 		"http://bucket.oss-cn-hangzhou-internal.aliyuncs.com", "http://user@oss.aliyuncs.com",
+		"http://oss-pictures.oss-cn-hangzhou-internal.aliyuncs.com",
+		"https://oss-pictures.OSS-CN-HANGZHOU-INTERNAL.ALIYUNCS.COM.",
+		"https://oss.oss-internal.aliyuncs.com", "https://oss-pictures.other.aliyuncs.com",
 		"http://oss.aliyuncs.com:80", "https://example.com",
 	} {
 		if _, err := downloadSourceImageBytes(context.Background(), endpoint, nil); err == nil {

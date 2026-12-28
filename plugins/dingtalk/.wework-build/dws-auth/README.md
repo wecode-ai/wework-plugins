@@ -32,7 +32,9 @@ sidebar_position: 1
 ## 聊天图片下载（0.3.10）
 
 普通云端命令用 `chat +messages-resource-download`，由 DWS 在工作目录内保存消息资源，
-返回相对路径和字节数。云端适配器仍拒绝调用方指定 `--output` 或 `-o`。
+返回相对路径和字节数。云端拒绝 `--output`、`-o` 和 `--overwrite`，保留已有同名文件。
+每一跳都检查 OSS 服务域名并移除重定向请求的 `Referer`，防止签名链接泄露。
+50 秒下载期限从执行命令前算起，为宿主终止进程前清理临时文件留出时间。
 
 五个平台的原生适配器元数据都必须包含 `"capabilities": ["download-source-image"]`。
 执行器选定账号后，通过 `dingtalk-access` 调用该命令。`chat-overlay` 复用 DWS 消息资源

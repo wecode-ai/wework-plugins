@@ -66,7 +66,14 @@ def main() -> None:
                     compiled_sources[key] = hashlib.sha256(data).hexdigest()
         if args.test:
             subprocess.run(
-                ["go", "test", "./internal/auth", "-run", "^TestWegent(Transfer|Snapshot)"],
+                [
+                    "go",
+                    "test",
+                    "./internal/auth",
+                    "./internal/shortcut/chat",
+                    "-run",
+                    "^TestWegent(Transfer|Snapshot|Resource)",
+                ],
                 cwd=source_root,
                 check=True,
             )

@@ -57,6 +57,9 @@ func allowed(arguments []string) bool {
 	blocked := []string{"--token", "--client-id", "--client-secret", "--profile", "--debug", "--verbose", "-v", "--output", "-o", "--mock"}
 	for _, argument := range arguments {
 		name := strings.SplitN(argument, "=", 2)[0]
+		if arguments[0] == "chat" && name == "--overwrite" {
+			return false
+		}
 		if strings.HasPrefix(name, "-") && !strings.HasPrefix(name, "--") && len(name) > 2 && !strings.HasPrefix(name, "-f") && strings.ContainsAny(name[1:], "vo") {
 			return false
 		}
@@ -199,9 +202,9 @@ func run(ctx context.Context, credential pluginauth.Credential, arguments []stri
 		if arguments[0] == downloadSourceImage {
 			return runSourceImage(ctx, directory, sourceImageArguments(arguments[1:]), token.AccessToken)
 		}
-		if len(arguments) >= 2 && arguments[0] == "chat" && arguments[1] == "+messages-resource-download" {
+		if arguments[0] == "chat" {
 			// The executor terminates native commands after 60 seconds.
-			restore := chat.WegentResourceDeadline(time.Now().Add(50 * time.Second))
+			restore := chat.WegentResourceDownloads(time.Now().Add(50 * time.Second))
 			defer restore()
 		}
 		output, err := executeCLI(arguments)
