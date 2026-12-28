@@ -14,6 +14,7 @@ import (
 
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/app"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/auth"
+	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/shortcut/chat"
 	pluginauth "github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/wegentpluginauth"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/config"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/edition"
@@ -56,6 +57,9 @@ func allowed(arguments []string) bool {
 	blocked := []string{"--token", "--client-id", "--client-secret", "--profile", "--debug", "--verbose", "-v", "--output", "-o", "--mock"}
 	for _, argument := range arguments {
 		name := strings.SplitN(argument, "=", 2)[0]
+		if arguments[0] == "chat" && name == "--overwrite" {
+			return false
+		}
 		if strings.HasPrefix(name, "-") && !strings.HasPrefix(name, "--") && len(name) > 2 && !strings.HasPrefix(name, "-f") && strings.ContainsAny(name[1:], "vo") {
 			return false
 		}
@@ -197,6 +201,11 @@ func run(ctx context.Context, credential pluginauth.Credential, arguments []stri
 	return withMemory(token, func(directory string) error {
 		if arguments[0] == downloadSourceImage {
 			return runSourceImage(ctx, directory, sourceImageArguments(arguments[1:]), token.AccessToken)
+		}
+		if arguments[0] == "chat" {
+			// The executor terminates native commands after 60 seconds.
+			restore := chat.WegentResourceDownloads(time.Now().Add(50 * time.Second))
+			defer restore()
 		}
 		output, err := executeCLI(arguments)
 		if err != nil || bytes.Contains(output, []byte(token.AccessToken)) {

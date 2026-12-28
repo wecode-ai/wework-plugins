@@ -196,10 +196,28 @@ func TestRealUpstreamProductHelpRunsWithoutLocalAuthentication(t *testing.T) {
 	}
 }
 
-func TestRealUpstreamBusinessCommandUsesOnlyTheSuppliedAccessToken(t *testing.T) {
+func routeSyntheticMCP(t *testing.T, server *httptest.Server) {
+	t.Helper()
+	t.Cleanup(server.Close)
 	// Trust only the isolated fixture; production retains DWS HTTPS/domain checks.
 	t.Setenv("DWS_ALLOW_HTTP_ENDPOINTS", "1")
 	t.Setenv("DWS_TRUSTED_DOMAINS", "127.0.0.1")
+	// Tests reuse a process, but DWS closes its process-wide audit writer on the first exit.
+	t.Setenv("DWS_AUDIT", "0")
+	original := edition.Get()
+	hooks := *original
+	hooks.StaticServers = func() []edition.ServerInfo {
+		servers := original.StaticServers()
+		for index := range servers {
+			servers[index].Endpoint = server.URL
+		}
+		return servers
+	}
+	edition.Override(&hooks)
+	t.Cleanup(func() { edition.Override(original) })
+}
+
+func TestRealUpstreamBusinessCommandUsesOnlyTheSuppliedAccessToken(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		var rpc map[string]any
@@ -233,18 +251,7 @@ func TestRealUpstreamBusinessCommandUsesOnlyTheSuppliedAccessToken(t *testing.T)
 		}
 		json.NewEncoder(response).Encode(map[string]any{"jsonrpc": "2.0", "id": rpc["id"], "result": result})
 	}))
-	defer server.Close()
-	original := edition.Get()
-	hooks := *original
-	hooks.StaticServers = func() []edition.ServerInfo {
-		servers := original.StaticServers()
-		for index := range servers {
-			servers[index].Endpoint = server.URL
-		}
-		return servers
-	}
-	edition.Override(&hooks)
-	defer edition.Override(original)
+	routeSyntheticMCP(t, server)
 	value := fixture()
 	value["expires_at"] = time.Now().Add(time.Hour).Unix()
 	output, err := capture(func() int {

@@ -61,6 +61,12 @@ WeWork 在线时通过私有通道同步短期访问凭据，云端只使用快�
 辅助脚本使用同一账号认证入口。不要直接调用 PATH 中来源不明的命令，也不要绕过
 包装器改用 curl、HTTP API 或浏览器自动化。
 
+### 读取聊天图片
+
+需要查看原图时，独立图片和富文本内的图片都用 [聊天资源下载](./references/products/chat.md#messages-resource-download)
+中的 `dws chat +messages-resource-download`。沿用读取消息的账号和图片所属消息的资源参数。
+云端省略 `--output`，用返回的 `localPath` 打开图片。不要切换认证模式或直接调用宿主的 `download-source-image`。
+
 ### 跨平台命令硬规则
 
 - 参考文档中的反斜杠换行是 macOS/Linux 的展示写法；Windows PowerShell 执行时必须合并成单行，不能把 `\` 当续行符。
@@ -272,9 +278,9 @@ dws schema <path> --jq '.tool.required'      # 只看必填字段
 `dws schema` 输出的 `flag_overlay[key].alias` 就是实际生效的 flag 名（如 `attendeeUserIds → --attendee-user-ids`）；`parameters[key]` 是原始 JSON Schema；`required` 是必填字段数组；`sensitive: true` 表示写/删操作，须先向用户确认再加 `--yes`。
 
 ## 错误处理
-1. 遇到错误，加 `--verbose` 重试**一次**
+1. 云端禁用 `--verbose`。本机排查时可加 `--verbose` 重试**一次**，避免在图片下载时输出签名地址。
 2. 若 stderr 出现 `RECOVERY_EVENT_ID=<event_id>`，优先按 [recovery-guide.md](./references/recovery-guide.md) 执行 recovery 闭环
-3. 仍然失败，**立即停止**并报告完整错误信息，禁止自行尝试替代方案或反复变通
+3. 仍然失败，**立即停止**并报告错误码和脱敏原因，禁止输出凭据、请求头或签名地址，禁止自行尝试替代方案或反复变通
 4. **严禁**连续重试超过 3 次相同或类似的命令；如果 3 次仍失败，必须停止并报告
 5. 报 `unknown command` / `unknown flag` 时，先运行对应层级 `dws <path> --help` 查证，再修正一次；不要把自然语言同义词直接当命令或 flag
 6. 逐条命令多次失败时，检查 [scripts/](./scripts/) 是否有对应业务域脚本可降级使用
