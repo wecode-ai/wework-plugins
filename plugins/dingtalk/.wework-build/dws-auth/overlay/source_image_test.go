@@ -15,6 +15,7 @@ import (
 	"slices"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/edition"
 )
@@ -70,6 +71,9 @@ func routeImageFixture(t *testing.T, server *httptest.Server) {
 			if r.URL.Scheme != "https" {
 				t.Fatal("signed request sent without TLS")
 			}
+			if deadline, ok := r.Context().Deadline(); !ok || time.Until(deadline) > 50*time.Second {
+				t.Error("download deadline leaves no time for cleanup before host termination")
+			}
 			r = r.Clone(r.Context())
 			r.URL.Host = target.Host
 		} else if r.URL.Hostname() != "127.0.0.1" {
@@ -80,7 +84,7 @@ func routeImageFixture(t *testing.T, server *httptest.Server) {
 	})
 }
 
-func runImageDownload(t *testing.T, arguments []string) ([]byte, []byte) {
+func runImageDownload(t *testing.T, arguments []string, interrupt bool) ([]byte, []byte) {
 	t.Helper()
 	t.Chdir(t.TempDir())
 	var expected bytes.Buffer
@@ -95,6 +99,11 @@ func runImageDownload(t *testing.T, arguments []string) ([]byte, []byte) {
 		}
 		if request.Header.Get("X-Fixture-Download") != "signed" || request.Header.Get("Authorization") != "" {
 			t.Error("download did not use only its signed headers")
+		}
+		if interrupt {
+			response.Header().Set("Content-Length", "1024")
+			response.Write(expected.Bytes()[:8])
+			return
 		}
 		response.Write(expected.Bytes())
 	}))
@@ -164,8 +173,8 @@ func runImageDownload(t *testing.T, arguments []string) ([]byte, []byte) {
 		}
 		return 0
 	})
-	if err != nil {
-		t.Fatal("upstream image download failed")
+	if (err != nil) != interrupt {
+		t.Fatalf("unexpected image download result: interrupted=%v err=%v", interrupt, err)
 	}
 	if calls.Load() != 1 || downloads.Load() != 1 {
 		t.Fatalf("MCP calls = %d, downloads = %d", calls.Load(), downloads.Load())
@@ -174,7 +183,7 @@ func runImageDownload(t *testing.T, arguments []string) ([]byte, []byte) {
 }
 
 func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
-	output, expected := runImageDownload(t, sourceImageTestArguments())
+	output, expected := runImageDownload(t, sourceImageTestArguments(), false)
 	var response struct {
 		ImageBase64 []byte
 	}
@@ -185,14 +194,18 @@ func TestSourceImageRunsUpstreamWithTheSuppliedAccount(t *testing.T) {
 	}
 }
 
-func TestCloudMessageResourceDownload(t *testing.T) {
-	args := []string{"chat", "+messages-resource-download", "--type", "mediaId",
+func cloudImageArguments() []string {
+	return []string{"chat", "+messages-resource-download", "--type", "mediaId",
 		"--resource-id", "resource-fixture", "--message-id", "message-fixture",
 		"--open-conversation-id", "conversation-fixture", "--format", "json"}
+}
+
+func TestCloudMessageResourceDownload(t *testing.T) {
+	args := cloudImageArguments()
 	if allowed(append(slices.Clone(args), "--output", "./caller.png")) {
 		t.Fatal("business downloads must not accept a caller-controlled output path")
 	}
-	output, expected := runImageDownload(t, args)
+	output, expected := runImageDownload(t, args, false)
 	var response struct {
 		LocalPath string
 		SizeBytes int
@@ -205,6 +218,13 @@ func TestCloudMessageResourceDownload(t *testing.T) {
 	}
 	if data, err := os.ReadFile(response.LocalPath); err != nil || !bytes.Equal(data, expected) {
 		t.Fatal("downloaded image does not match the message resource")
+	}
+}
+
+func TestInterruptedCloudMessageDownloadCleansWorkspace(t *testing.T) {
+	runImageDownload(t, cloudImageArguments(), true)
+	if files, err := os.ReadDir("."); err != nil || len(files) != 0 {
+		t.Fatalf("interrupted download left files in the workspace: %v, %v", files, err)
 	}
 }
 

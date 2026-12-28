@@ -14,6 +14,7 @@ import (
 
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/app"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/auth"
+	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/shortcut/chat"
 	pluginauth "github.com/DingTalk-Real-AI/dingtalk-workspace-cli/internal/wegentpluginauth"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/config"
 	"github.com/DingTalk-Real-AI/dingtalk-workspace-cli/pkg/edition"
@@ -197,6 +198,11 @@ func run(ctx context.Context, credential pluginauth.Credential, arguments []stri
 	return withMemory(token, func(directory string) error {
 		if arguments[0] == downloadSourceImage {
 			return runSourceImage(ctx, directory, sourceImageArguments(arguments[1:]), token.AccessToken)
+		}
+		if len(arguments) >= 2 && arguments[0] == "chat" && arguments[1] == "+messages-resource-download" {
+			// The executor terminates native commands after 60 seconds.
+			restore := chat.WegentResourceDeadline(time.Now().Add(50 * time.Second))
+			defer restore()
 		}
 		output, err := executeCLI(arguments)
 		if err != nil || bytes.Contains(output, []byte(token.AccessToken)) {
