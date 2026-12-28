@@ -918,7 +918,8 @@ dws chat +messages-resource-download --type mediaId --resource-id <mediaId> --me
 ```
 
 - 优先使用目标 `resourceRefs[]` 的 `download.arguments` 中的 `resource-id`、`message-id` 和 `open-conversation-id`。若缺字段，从资源所属消息补齐。引用或转发中的图片使用原消息的标识，不能套用外层消息 ID。
-- 云端不允许传 `--output`、`-o` 或 `--overwrite`。下载写入当前工作目录，已有同名文件时会拒绝下载并保留原文件。成功后根据 `localPath` 打开文件，`sizeBytes` 为文件大小。不要输出签名链接或请求头。
+- 云端调用 `+messages-resource-download` 不允许传 `--output`、`-o` 或 `--overwrite`。下载写入当前工作目录，已有同名文件时会拒绝下载并保留原文件。成功后根据 `localPath` 打开文件，`sizeBytes` 为文件大小。不要输出签名链接或请求头。
+- 0.3.11 起，云端包装器也支持旧命令 `chat message download-media --type mediaId`，消息和会话参数同上。可省略 `--output` 或传当前目录中的文件名（如 `--output ./photo.png`）。`dingtalk_invalid_media_filename` 表示文件名无效或包含其他目录，`dingtalk_media_file_exists` 表示已有同名文件。成功时 `output` 和 `localPath` 均指向保存的文件。
 - 本机如需指定文件名，可加 `--output ./photo.png`。仅支持旧版 DWS 的本机可继续使用 `dws chat message download-media` 和原有的 `--output` 参数。
 
 #### 资源链接形态分流 — 按 content 里的链接 host 选下载方式

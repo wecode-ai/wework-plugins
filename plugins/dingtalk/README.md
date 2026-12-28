@@ -3,6 +3,12 @@
 该插件将 DingTalk Workspace CLI 的完整 DWS 单体技能资料适配为
 Wegent/WeWork 可发布的 Codex 插件。
 
+0.3.11 修复云端 `run-dws.sh` 和 `run-dws.ps1` 调用 `chat message download-media`
+返回 `plugin_auth_execution_failed` 的问题。包装器沿用当前账号，通过
+`chat +messages-resource-download` 下载一次。可以省略 `--output`，也可指定
+当前工作目录下的文件名，如 `--output ./photo.png`。不会覆盖已有文件或返回签名链接。
+本机 DWS 用法不变。
+
 0.3.10 云端通过 `chat +messages-resource-download` 下载聊天图片，默认保存在
 当前工作目录，返回 `localPath` 和 `sizeBytes`。托管连接读取原图时，复用 DWS
 的地址校验，在请求前将受信任的公网 OSS 签名地址升级到 HTTPS。已有账号无需重新授权。
