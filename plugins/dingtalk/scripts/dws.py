@@ -5,13 +5,16 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from wegent_plugin_auth import AuthError, run_account_command
 
 ROOT = Path(__file__).resolve().parents[1]
+MEDIA_COMMAND = ["chat", "message", "download-media"]
 
 
 def account_arguments(arguments: list[str]) -> tuple[str | None, list[str]]:
@@ -39,6 +42,119 @@ def account_arguments(arguments: list[str]) -> tuple[str | None, list[str]]:
             forwarded.append(value)
         index += 1
     return account, forwarded
+
+
+def media_arguments(arguments: list[str]) -> tuple[list[str], str | None]:
+    """Bind the legacy media request to the same message and conversation."""
+    aliases = {
+        "--msg-id": "--message-id",
+        "--open-message-id": "--message-id",
+        "--conversation-id": "--open-conversation-id",
+        "--chat-id": "--open-conversation-id",
+        "--chat": "--open-conversation-id",
+        "--group": "--open-conversation-id",
+    }
+    required = ("--resource-id", "--message-id", "--open-conversation-id")
+    fields: dict[str, str] = {}
+    rest = iter(arguments)
+    for argument in rest:
+        flag, inline, value = argument.partition("=")
+        flag = aliases.get(flag, flag)
+        if flag not in (*required, "--type", "--format", "--output") or flag in fields:
+            raise AuthError("plugin_auth_invalid_command")
+        if not inline:
+            value = next(rest, "")
+        if not value.strip() or value.startswith("-"):
+            raise AuthError("plugin_auth_invalid_command")
+        fields[flag] = value
+    if (
+        fields.get("--type") != "mediaId"
+        or fields.get("--format", "json") != "json"
+        or not all(flag in fields for flag in required)
+    ):
+        raise AuthError("plugin_auth_invalid_command")
+    command = ["chat", "+messages-resource-download", "--type", "mediaId"]
+    for flag in required:
+        command.extend((flag, fields[flag]))
+    return [*command, "--format", "json"], fields.get("--output")
+
+
+def media_filename(value: str) -> str:
+    """Only a filename in the caller's directory can be published."""
+    name = value[2:] if value.startswith(("./", ".\\")) else value
+    is_reserved = getattr(os.path, "isreserved", None)
+    if (
+        name in {"", ".", ".."}
+        or name.strip() != name
+        or name.endswith(".")
+        or any(c in '<>:"/\\|?*' or ord(c) < 32 for c in name)
+        or (
+            os.name == "nt"
+            and (is_reserved(name) if is_reserved else Path(name).is_reserved())
+        )
+    ):
+        raise AuthError("dingtalk_invalid_media_filename")
+    return name
+
+
+def request_media(account: str | None, command: list[str]) -> tuple[str, int]:
+    raw = run_account_command(ROOT, "dingtalk-access", command, account_id=account)
+    try:
+        result = json.loads(raw)
+    except ValueError:
+        raise AuthError("plugin_auth_invalid_output") from None
+    if not isinstance(result, dict):
+        raise AuthError("plugin_auth_invalid_output")
+    if result.get("error") == "dingtalk_cloud_token_expired":
+        raise AuthError("dingtalk_cloud_token_expired")
+    if not isinstance(result.get("localPath"), str):
+        raise AuthError("plugin_auth_invalid_output")
+    source = media_filename(result["localPath"])
+    try:
+        info = os.lstat(source)
+    except FileNotFoundError:
+        raise AuthError("plugin_auth_invalid_output") from None
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or type(result.get("sizeBytes")) is not int
+        or info.st_size != result["sizeBytes"]
+    ):
+        raise AuthError("plugin_auth_invalid_output")
+    return source, info.st_size
+
+
+def download_media(account: str | None, arguments: list[str]) -> dict[str, object]:
+    command, output = media_arguments(arguments)
+    if output in {None, ".", "./", ".\\"}:
+        # Let DWS check the default name before requesting the media body.
+        target, size = request_media(account, command)
+        output = target
+    else:
+        target = media_filename(output)
+        if os.path.lexists(target):
+            raise AuthError("dingtalk_media_file_exists")
+        # Only this single-use CLI process sees the caller's chosen filename.
+        # The native adapter receives a private working directory and no path flags.
+        workspace = Path.cwd()
+        with tempfile.TemporaryDirectory(
+            dir=workspace, prefix=".dws-media-"
+        ) as staging:
+            try:
+                os.chdir(staging)
+                source, size = request_media(account, command)
+            finally:
+                os.chdir(workspace)
+            try:
+                # A hard link publishes atomically without replacing concurrent writes.
+                os.link(Path(staging) / source, target, follow_symlinks=False)
+            except FileExistsError:
+                raise AuthError("dingtalk_media_file_exists") from None
+    return {
+        "success": True,
+        "output": output,
+        "localPath": target,
+        "sizeBytes": size,
+    }
 
 
 def local_environment() -> dict[str, str]:
@@ -109,6 +225,11 @@ def main(arguments: list[str]) -> int:
                 raise AuthError("plugin_auth_invalid_command")
             if arguments == ["plugin-health"]:
                 arguments = ["account-status"]
+            if arguments[:3] == MEDIA_COMMAND and not any(
+                flag in arguments for flag in ("--help", "-h", "--dry-run")
+            ):
+                print(json.dumps(download_media(account, arguments[3:])))
+                return 0
             output = run_account_command(
                 ROOT, "dingtalk-access", arguments, account_id=account
             )

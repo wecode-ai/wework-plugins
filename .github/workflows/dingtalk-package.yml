@@ -36,6 +36,9 @@ jobs:
           cache: false
       - name: Verify vendored build source inventory
         run: uv run --no-project python plugins/dingtalk/.wework-build/dws-auth/vendor.py --check .
+      - name: Test the cloud download wrapper on POSIX
+        if: runner.os != 'Windows'
+        run: uv run --no-project python -m unittest discover -s tests -p test_dws_account_entry.py -k download_media -v
       - name: Test package assembly and source inventory
         run: uv run --no-project python -m unittest discover -s plugins/dingtalk/.wework-build/dws-auth/tests -v
       - name: Test the shared Python SDK

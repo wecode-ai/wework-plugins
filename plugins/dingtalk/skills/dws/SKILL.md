@@ -66,6 +66,8 @@ WeWork 在线时通过私有通道同步短期访问凭据，云端只使用快�
 需要查看原图时，独立图片和富文本内的图片都用 [聊天资源下载](./references/products/chat.md#messages-resource-download)
 中的 `dws chat +messages-resource-download`。沿用读取消息的账号和图片所属消息的资源参数。
 云端省略 `--output`，用返回的 `localPath` 打开图片。不要切换认证模式或直接调用宿主的 `download-source-image`。
+已有脚本使用 `chat message download-media` 时，0.3.11 起云端包装器会自动转到同一下载命令。
+旧写法可指定当前目录内的文件名（如 `--output ./photo.png`），禁止覆盖同名文件。
 
 ### 跨平台命令硬规则
 

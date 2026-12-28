@@ -50,7 +50,7 @@ PowerShell script and runs the native Windows authorization/exit-code tests on
 
 ## DingTalk builds
 
-DingTalk 0.3.10 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
+DingTalk 0.3.11 declares its build in `plugins/dingtalk/.wework-build.json` and keeps
 all reviewed build inputs inside `.wework-build/` in that plugin directory.
 GitHub-to-internal-repository mirroring therefore retains everything needed by
 the existing MR, package, test and automatic-release pipeline. No separate
@@ -68,6 +68,11 @@ The builder prepares pinned Go tools, preserves reviewed source, builds five nat
 targets and exercises the private adapter. The ordinary official publishing command
 automatically runs this build; GitLab tests and releases the same resulting ZIP.
 The GitHub workflow remains an additional cross-platform build check.
+
+0.3.11 routes cloud `chat message download-media` through the same resource
+download command. The wrapper can publish a filename such as `./photo.png`
+without forwarding an output path to the account adapter or replacing a file.
+Local DWS arguments are unchanged.
 
 0.3.10 uses `chat +messages-resource-download` for cloud chat media. It returns
 the working-directory-relative `localPath` without a caller-supplied output flag.
